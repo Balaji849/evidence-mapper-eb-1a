@@ -1,0 +1,80 @@
+import { createHash, randomUUID } from "node:crypto";
+import { Types } from "mongoose";
+import type { NextRequest } from "next/server";
+import { getAccess, mutationOriginIsAllowed, privateJson, reserveAnalysis, scopeEntries } from "@/lib/access";
+import { getCriterionById } from "@/lib/criteria";
+import { connectDatabase, storageError } from "@/lib/db";
+import { analyzeAchievement, GeminiAnalysisError } from "@/lib/gemini";
+import { readJson } from "@/lib/request-json";
+import { CreateEntryRequestSchema } from "@/lib/schemas";
+import { EvidenceEntryModel, toEvidenceEntryDTO } from "@/models/EvidenceEntry";
+
+export async function GET(request: NextRequest) {
+  try {
+    const access = await getAccess(request);
+    if (!access) return privateJson({ error: "Sign in to open your evidence entries." }, 401);
+    await connectDatabase();
+    const entries = await EvidenceEntryModel.find(scopeEntries(access)).sort({ createdAt: -1, _id: -1 }).lean().exec();
+    return privateJson(entries.map(toEvidenceEntryDTO));
+  } catch (error) {
+    return storageError(error, "Could not load evidence entries. Try again.");
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!mutationOriginIsAllowed(request)) return privateJson({ error: "Open Evidence Mapper directly to save an entry." }, 403);
+
+  try {
+    const access = await getAccess(request);
+    if (!access) return privateJson({ error: "Sign in to save an entry." }, 401);
+    if (access.role === "manager") return privateJson({ error: "Use the client workspace to submit an achievement." }, 403);
+
+    const input = CreateEntryRequestSchema.safeParse(await readJson(request));
+    if (!input.success) return privateJson({ error: "Enter 20 to 2,000 characters and confirm how the achievement will be used." }, 400);
+
+    const { achievementText, requestId } = input.data;
+    const id = createHash("sha256").update(`${access.workspaceId}:${requestId}`).digest("hex").slice(0, 24);
+    const filter = { _id: new Types.ObjectId(id), workspaceId: access.workspaceId };
+    await connectDatabase();
+
+    const existing = await EvidenceEntryModel.findOne(filter).lean().exec();
+    if (existing) {
+      return existing.achievementText === achievementText
+        ? privateJson(toEvidenceEntryDTO(existing))
+        : privateJson({ error: "Edit the achievement and submit it again." }, 409);
+    }
+
+    const limit = await reserveAnalysis(access.workspaceId);
+    if (limit) return limit;
+    const analysisConsentAt = new Date();
+    const analysis = await analyzeAchievement(achievementText);
+    const now = new Date();
+    const entry = {
+      workspaceId: access.workspaceId,
+      analysisConsentAt,
+      achievementText,
+      criterionId: analysis.criterionId,
+      criterionTitle: getCriterionById(analysis.criterionId)?.title ?? null,
+      reason: analysis.reason,
+      confidence: analysis.confidence,
+      proofItems: analysis.missingEvidence.map((label) => ({ id: randomUUID(), label, files: [] })),
+      status: "Needs proof" as const,
+      managerNote: "",
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const { value: saved, lastErrorObject } = await EvidenceEntryModel.findOneAndUpdate(
+      filter,
+      { $setOnInsert: entry },
+      { upsert: true, returnDocument: "after", timestamps: false, runValidators: true, includeResultMetadata: true, lean: true },
+    ).exec();
+
+    if (!saved) throw new Error("The saved evidence entry was unavailable.");
+    if (saved.achievementText !== achievementText) return privateJson({ error: "Edit the achievement and submit it again." }, 409);
+    return privateJson(toEvidenceEntryDTO(saved), lastErrorObject?.upserted ? 201 : 200);
+  } catch (error) {
+    if (error instanceof GeminiAnalysisError) return privateJson({ error: error.message }, error.status);
+    return storageError(error, "Could not save the evidence entry. Your text is still in the form. Try again.");
+  }
+}

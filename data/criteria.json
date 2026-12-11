@@ -1,0 +1,106 @@
+{
+  "disclaimer": "Short summaries for demo purposes only. Always check against the official USCIS EB-1A regulatory text (8 CFR 204.5(h)(3)) and USCIS Policy Manual.",
+  "isSummaryOnly": true,
+  "criteria": [
+    {
+      "id": 1,
+      "title": "Lesser nationally or internationally recognized awards",
+      "summary": "Receipt of lesser nationally or internationally recognized prizes or awards for excellence in the field of endeavor (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Award certificate or official announcement naming the recipient",
+        "Criteria used to grant the award and selection pool size",
+        "Documentation showing national or international recognition of the awarding body"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Membership in associations requiring outstanding achievement",
+      "summary": "Membership in associations in the field that require outstanding achievements of their members, as judged by recognized national or international experts (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Official membership confirmation letter or certificate",
+        "Association bylaws or admission rules proving outstanding achievement is required",
+        "Evidence that recognized experts judge admissions"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Published material about the person",
+      "summary": "Published material about the person in professional or major trade publications or other major media relating to their work in the field (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Full article copy including title, date, author, and publication name",
+        "Circulation, readership, or reach data showing major trade or media status",
+        "Evidence that the piece is specifically about the person and their work"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Judging the work of others",
+      "summary": "Participation, either individually or on a panel, as a judge of the work of others in the same or an allied field of specialization (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Official invitation to serve as a peer reviewer, panelist, or competition judge",
+        "Confirmation of completed reviews or judging duties",
+        "Details of the journal, conference, grant program, or competition"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Original contributions of major significance",
+      "summary": "Original scientific, scholarly, artistic, athletic, or business-related contributions of major significance in the field (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Objective evidence of widespread adoption, citations, patents, or licensing",
+        "Independent expert letters explaining why the contribution is original and of major significance",
+        "Documentation linking the contribution directly to measurable field-wide impact"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Authorship of scholarly articles",
+      "summary": "Authorship of scholarly articles in the field, in professional or major trade publications or other major media (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Published paper or article showing authorship and publication details",
+        "Evidence the venue is a peer-reviewed journal, professional publication, or major trade publication",
+        "Citation metrics or readership context if available"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Display of work at artistic exhibitions or showcases",
+      "summary": "Display of the person's work in the field at artistic exhibitions or showcases (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Exhibition program, catalog, or gallery listing naming the person and displayed works",
+        "Venue profile showing it is an artistic exhibition or showcase",
+        "Curator or organizer confirmation of selection and dates"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Leading or critical role for distinguished organizations",
+      "summary": "Performance in a leading or critical role for organizations or establishments that have a distinguished reputation (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Detailed letter or org documentation explaining how the role was leading or critical",
+        "Evidence of measurable outcomes driven by the person in that role",
+        "Independent proof of the organization's distinguished reputation"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "High salary or remuneration",
+      "summary": "Commanding a high salary or other significantly high remuneration for services, in relation to others in the field (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Contracts, tax filings, or pay statements documenting total compensation",
+        "Authoritative wage survey benchmarks for the same role, industry, and location",
+        "Explanation of how equity or bonuses are valued if included"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Commercial success in the performing arts",
+      "summary": "Commercial successes in the performing arts, as shown by box office receipts or record, cassette, compact disk, or video sales (summary only — check official USCIS text).",
+      "typicalProof": [
+        "Verified box office, streaming, ticketing, or unit sales reports",
+        "Contracts or credits tying the person to the performing arts production",
+        "Industry comparison showing the figures represent commercial success"
+      ]
+    }
+  ]
+}
