@@ -22,6 +22,23 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/session", (route) => route.fulfill({ json: { role: "client" } }));
 });
 
+test("a low score shows requested evidence and the manager email outcome", async ({ page }) => {
+  await page.route("**/api/entries", route => route.fulfill({
+    json: route.request().method() === "GET" ? [] : {
+      ...savedEntry, confidence: "medium", confidenceScore: 0.69, managerAlert: "accepted",
+      proofItems: [{ id: "publication", label: "Published article showing your name", files: [] }],
+    },
+  }));
+  await page.goto("/#workspace");
+  await page.getByLabel("Achievement description").fill(achievementText);
+  await page.getByRole("checkbox", { name: /I agree to send this description/ }).check();
+  await page.getByRole("button", { name: "Analyze achievement" }).click();
+  const card = page.getByRole("article", { name: criterionTitle });
+  await expect(card).toContainText("0.69 match confidence");
+  await expect(card).toContainText("Manager review email accepted for delivery");
+  await expect(card).toContainText("Published article showing your name");
+});
+
 test("the form blocks blank, overlong and unconsented achievements before submitting", async ({ page }) => {
   let submitRequests = 0;
   await page.route("**/api/entries", async (route) => {

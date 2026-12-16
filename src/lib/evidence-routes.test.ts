@@ -63,7 +63,7 @@ function fakeAccessDatabase(t: TestContext, role: WorkspaceRole, options: { expi
     collection(name: string) {
       if (name === "workspace_sessions") return sessions;
       if (name === "workspace_access") return grants;
-      if (name === "workspace_analysis_usage") return {};
+      if (name === "workspace_analysis_usage") return { createIndex: async () => {}, updateOne: async () => {} };
       throw new Error(`Unexpected fixture collection: ${name}`);
     },
   };
@@ -86,6 +86,63 @@ test("invalid and unknown access codes cannot establish a session", async (t) =>
     assert.equal(response.headers.get("set-cookie"), null);
   }
 });
+
+for (const [score, outcome] of [
+  [0.699, "accepted"], [0.70, undefined], [0.85, undefined], [0.4, "failed"], [0.3, "unconfigured"],
+] as const) {
+  test(`submission at ${score} has manager alert ${outcome ?? "disabled"}`, async (t) => {
+    const cookie = fakeAccessDatabase(t, "client");
+    const settings = {
+      GEMINI_API_KEY: "fictional", GEMINI_MODEL: "gemini-test",
+      RESEND_API_KEY: "fictional", ALERT_FROM_EMAIL: "alerts@example.com",
+      MANAGER_EMAILS_JSON: JSON.stringify({
+        other: "other@example.com",
+        ...(outcome !== "unconfigured" && { [workspaceId]: "manager@example.com" }),
+      }),
+    };
+    for (const [key, value] of Object.entries(settings)) {
+      const old = process.env[key];
+      process.env[key] = value;
+      t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+    }
+    const emails: RequestInit[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+      if (String(url) === "https://api.resend.com/emails") {
+        emails.push(options);
+        return Response.json({ id: "fixture" }, { status: outcome === "failed" ? 503 : 200 });
+      }
+      const text = JSON.stringify({ confidenceScore: score, criterionId: 4, reason: "Peer review", missingEvidence: [] });
+      return Response.json({ candidates: [{ content: { role: "model", parts: [{ text }] } }] });
+    });
+
+    let saved: Record<string, unknown> | undefined;
+    t.mock.method(mongoose.Query.prototype, "exec", async function (this: Query<unknown, unknown>) {
+      const update = this.getUpdate() as { $setOnInsert?: object; $set?: object };
+      if (!update) return saved ?? null;
+      if (update.$setOnInsert) {
+        saved = { ...this.getFilter(), ...update.$setOnInsert };
+        return { value: saved, lastErrorObject: { upserted: true } };
+      }
+      saved = { ...saved, ...update.$set };
+      return saved;
+    });
+    const response = await createEntry(request("POST", "/api/entries", submission, cookie));
+    const body = await response.json();
+    assert.equal(response.status, 201, JSON.stringify(body));
+    assert.equal(body.confidenceScore, score);
+    assert.ok(body.proofItems.length > 0);
+    assert.equal(body.managerAlert, outcome);
+    assert.equal(saved?.managerAlert, outcome);
+    const replay = await createEntry(request("POST", "/api/entries", submission, cookie));
+    assert.equal(replay.status, 200);
+    assert.equal(emails.length, outcome === "accepted" || outcome === "failed" ? 1 : 0);
+    if (emails.length) {
+      assert.deepEqual(JSON.parse(String(emails[0].body)).to, ["manager@example.com"]);
+      assert.ok(!String(emails[0].body).includes(submission.achievementText));
+      assert.equal(new Headers(emails[0].headers).get("Idempotency-Key"), `manager-review/${body.id}`);
+    }
+  });
+}
 
 test("session status and protected entries reject an expired session", async (t) => {
   const cookie = fakeAccessDatabase(t, "client", { expired: true });

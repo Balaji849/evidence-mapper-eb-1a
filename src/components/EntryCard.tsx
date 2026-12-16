@@ -165,6 +165,17 @@ export const EntryCard = memo(function EntryCard({
       </div>
       <h3 id={headingId}>{entry.criterionTitle ?? "No matching EB-1A criterion"}</h3>
       <span className="confidence-label">{entry.confidenceScore ?? entry.confidence} match confidence</span>
+      {entry.managerAlert && (
+        <p className="criterion-note" role="status">
+          {manager && <>Entry {entry.id.slice(-8)} · </>}
+          {({
+            accepted: "Manager review email accepted for delivery.",
+            queued: "Manager review email queued.",
+            failed: "Manager email unconfirmed. The entry is in the review queue.",
+            unconfigured: "Manager email is not configured. The entry is in the review queue.",
+          })[entry.managerAlert]}
+        </p>
+      )}
 
       <div className="entry-section">
         <h4>Achievement</h4>

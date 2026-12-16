@@ -32,6 +32,18 @@ Use Node.js 22.9 or newer, a running MongoDB instance, and a Gemini API key.
 3. Run `npm run access -- create`. The command prints separate client and case manager codes for one workspace. Keep the codes private.
 4. Run `npm run dev` and open [the local app](http://127.0.0.1:3000). Try **Research article** in the client form, then sign in with the case manager code to review the saved entry.
 
+### Manager email alerts
+
+New entries use Gemini's estimate of how well the description fits one of the ten local summaries. This score is uncalibrated and says nothing about approval odds. Unmatched entries score zero. When Gemini lists no evidence, the checklist uses the criterion's typical proof or asks for a dated record of the client's contribution.
+
+Scores strictly below 0.70 trigger a review email after saving. Existing entries keep their original labels. The email contains a short reference visible in the manager queue and a workspace link when an HTTPS origin is configured. Managers still need their access code.
+
+1. Set `RESEND_API_KEY` and `ALERT_FROM_EMAIL` (a plain address on a verified sending domain) in the server environment.
+2. Set `MANAGER_EMAILS_JSON` to a JSON object mapping each workspace UUID to its authorized manager's email address. See [.env.example](.env.example). Update this mapping when manager access changes. Missing mappings leave alerts pending.
+3. Restart the server. Schedule `npm run alerts` every five minutes with the same environment for retries. Each run processes up to 100 due alerts, including previously unconfigured ones. Monitor nonzero exit codes and check failed entries in the manager queue.
+
+The app attempts delivery immediately. Provider acceptance does not confirm inbox delivery. Retries reuse the entry ID and stop after 23 hours from the first configured attempt, within [Resend's 24-hour deduplication window](https://resend.com/docs/dashboard/emails/idempotency-keys). Check the provider log before manually following up on an uncertain result.
+
 ## Implementation and tests
 
 | Area | Implementation |

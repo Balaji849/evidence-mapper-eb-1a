@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/lib/*.test.ts",
     "test:e2e": "playwright test",
+    "alerts": "node --env-file-if-exists=.env.local --import tsx scripts/alerts.ts",
     "access": "node --env-file-if-exists=.env.local --import tsx scripts/access.ts"
   },
   "dependencies": {

@@ -6,6 +6,7 @@ import { getCriterionById } from "@/lib/criteria";
 import { connectDatabase, storageError } from "@/lib/db";
 import { analyzeAchievement, GeminiAnalysisError } from "@/lib/gemini";
 import { readJson } from "@/lib/request-json";
+import { dispatchAlert } from "@/lib/manager-alert";
 import { CreateEntryRequestSchema, REVIEW_THRESHOLD } from "@/lib/schemas";
 import { EvidenceEntryModel, toEvidenceEntryDTO } from "@/models/EvidenceEntry";
 
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest) {
       reason: analysis.reason,
       confidenceScore: score,
       confidence: score < 0.4 ? "low" : score < REVIEW_THRESHOLD ? "medium" : "high",
+      ...(score < REVIEW_THRESHOLD && { managerAlert: "queued", retryAt: now }),
       proofItems: evidence.map((label) => ({ id: randomUUID(), label, files: [] })),
       status: "Needs proof" as const,
       managerNote: "",
@@ -77,6 +79,9 @@ export async function POST(request: NextRequest) {
 
     if (!saved) throw new Error("The saved evidence entry was unavailable.");
     if (saved.achievementText !== achievementText) return privateJson({ error: "Edit the achievement and submit it again." }, 409);
+    if (saved.managerAlert === "queued") {
+      saved.managerAlert = await dispatchAlert(id, access.workspaceId);
+    }
     return privateJson(toEvidenceEntryDTO(saved), lastErrorObject?.upserted ? 201 : 200);
   } catch (error) {
     if (error instanceof GeminiAnalysisError) return privateJson({ error: error.message }, error.status);

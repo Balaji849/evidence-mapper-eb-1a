@@ -81,6 +81,7 @@ const ReviewQueueItem = memo(function ReviewQueueItem({ entry, selected, onSelec
         onClick={() => onSelect(entry.id)}
       >
         <span className="queue-title">{entry.criterionTitle ?? "No matching EB-1A criterion"}</span>
+        {entry.managerAlert && <span className="criterion-note">Low confidence · Entry {entry.id.slice(-8)}</span>}
         <span className="queue-excerpt">{entry.achievementText}</span>
         <StatusBadge status={entry.status} />
       </button>

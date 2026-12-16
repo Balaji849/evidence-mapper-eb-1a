@@ -112,7 +112,7 @@ export function AchievementForm({
           />
           <span>I agree to send this description to Google Gemini for analysis and save it in my workspace for case manager review.</span>
         </label>
-        <p id="achievement-privacy" className="criterion-note privacy-note">Leave out passport numbers and any personal details the analysis does not need.</p>
+        <p id="achievement-privacy" className="criterion-note privacy-note">Leave out passport numbers and any personal details the analysis does not need. Below 0.70 match confidence, the app requests manager review by email without including your description.</p>
         {consentError && <p className="form-error" id="consent-error" role="alert">Confirm how the description will be used before submitting.</p>}
         {requestError && <p className="form-error" role="alert">{requestError}</p>}
 
