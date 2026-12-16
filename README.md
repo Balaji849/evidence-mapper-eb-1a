@@ -12,7 +12,8 @@ Evidence Mapper is a personal portfolio project. Its suggestions are for expert 
 
 ## QA evidence
 
-[Read the QA report](output/pdf/evidence-mapper-qa-report.pdf) for the reproduction steps, the original failure, and the retest results.
+- [QA readiness audit](docs/qa-readiness.md) covers the latest live workflow, regression tests, confirmed defects, and release blockers.
+- [Original mobile QA report (PDF)](output/pdf/evidence-mapper-qa-report.pdf) covers the 320px overflow fix and the original retest.
 
 At a 320px viewport, the proof row originally widened the document to 361px and clipped file details. The fix kept the document at 320px. Two Playwright regression tests verified that long filenames and MIME types fit in both views.
 
@@ -20,7 +21,7 @@ At a 320px viewport, the proof row originally widened the document to 361px and 
 | --- | --- |
 | <img src="output/pdf/evidence-mobile-before.png" alt="At 320px, the filename and MIME type extend past the proof row and are clipped" width="250"> | <img src="output/pdf/evidence-mobile-after.png" alt="At 320px, the filename, MIME type, date, and upload control fit inside the proof row" width="250"> |
 
-The separate live run used real Gemini and an isolated MongoDB instance on the production build over local HTTPS. It covered sign-in, consent, analysis, proof file details, case manager review, and refreshes in both roles. The before-and-after screenshots use the same fictional fixture so the layout comparison is repeatable.
+The original report also records a separate live run with Gemini and isolated MongoDB on a local HTTPS production build. The before-and-after screenshots use the same fictional fixture so the layout comparison is repeatable.
 
 ## Run locally
 

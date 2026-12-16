@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { after, before, test, type TestContext } from "node:test";
+import mongoose, { type Query } from "mongoose";
+import { NextRequest } from "next/server";
+import { GET as listEntries, POST as createEntry } from "@/app/api/entries/route";
+import { PATCH as updateEntry } from "@/app/api/entries/[id]/route";
+import { GET as getSession, POST as signIn } from "@/app/api/session/route";
+import type { WorkspaceRole } from "./schemas";
+
+const host = "127.0.0.1:3000";
+const origin = `http://${host}`;
+const workspaceId = "fictional-workspace";
+const entryId = "507f1f77bcf86cd799439011";
+const review = { action: "update_review", status: "Ready for review", managerNote: "Fictional review" };
+const attachment = { action: "attach_file", proofItemId: "fictional-proof", fileName: "fictional.pdf", fileType: "application/pdf" };
+const submission = {
+  achievementText: "I reviewed two fictional conference papers.",
+  consent: true,
+  requestId: "507f1f77bcf86cd799439012",
+};
+
+const savedEnv = process.env.NODE_ENV;
+before(() => { Object.assign(process.env, { NODE_ENV: "test" }); });
+after(() => {
+  if (savedEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+  else Object.assign(process.env, { NODE_ENV: savedEnv });
+});
+
+function request(method: string, path: string, body?: unknown, cookie?: string, requestOrigin = origin) {
+  const headers = new Headers({ host, origin: requestOrigin });
+  if (cookie) headers.set("cookie", cookie);
+  if (body !== undefined) headers.set("content-type", "application/json");
+  return new NextRequest(`${origin}${path}`, { method, headers, body: JSON.stringify(body) });
+}
+
+function updateRequest(body: unknown, cookie: string) {
+  return updateEntry(request("PATCH", `/api/entries/${entryId}`, body, cookie), {
+    params: Promise.resolve({ id: entryId }),
+  });
+}
+
+// Leave the route, session checks and query construction intact. Replace only the Mongo connection.
+function fakeAccessDatabase(t: TestContext, role: WorkspaceRole, options: { expired?: boolean; unavailable?: boolean } = {}) {
+  const token = randomBytes(32).toString("hex");
+  const session = {
+    _id: createHash("sha256").update(token).digest("hex"),
+    grantId: "fixture-grant",
+    expiresAt: new Date(Date.now() + (options.expired ? -60_000 : 60_000)),
+  };
+  const sessions = {
+    findOne: async (filter: { _id: string; expiresAt?: { $gt: Date } }) => {
+      if (options.unavailable) throw new Error("Simulated MongoDB outage");
+      const matchesExpiry = !filter.expiresAt || session.expiresAt > filter.expiresAt.$gt;
+      return filter._id === session._id && matchesExpiry ? session : null;
+    },
+  };
+  const grants = {
+    findOne: async (filter: { _id: string }) =>
+      filter._id === session.grantId ? { _id: session.grantId, role, workspaceId } : null,
+  };
+  const db = {
+    collection(name: string) {
+      if (name === "workspace_sessions") return sessions;
+      if (name === "workspace_access") return grants;
+      if (name === "workspace_analysis_usage") return {};
+      throw new Error(`Unexpected fixture collection: ${name}`);
+    },
+  };
+
+  const connectionCache = globalThis as typeof globalThis & { evidenceMapperConnection?: Promise<unknown> };
+  const previous = connectionCache.evidenceMapperConnection;
+  connectionCache.evidenceMapperConnection = Promise.resolve({ connection: { db } });
+  t.after(() => {
+    if (previous === undefined) delete connectionCache.evidenceMapperConnection;
+    else connectionCache.evidenceMapperConnection = previous;
+  });
+  return `evidence_session=${token}`;
+}
+
+test("invalid and unknown access codes cannot establish a session", async (t) => {
+  fakeAccessDatabase(t, "client");
+  for (const code of ["invalid", randomBytes(32).toString("hex")]) {
+    const response = await signIn(request("POST", "/api/session", { code }));
+    assert.equal(response.status, 401);
+    assert.equal(response.headers.get("set-cookie"), null);
+  }
+});
+
+test("session status and protected entries reject an expired session", async (t) => {
+  const cookie = fakeAccessDatabase(t, "client", { expired: true });
+  const session = await getSession(request("GET", "/api/session", undefined, cookie));
+  assert.deepEqual(await session.json(), { role: null });
+  const entries = await listEntries(request("GET", "/api/entries", undefined, cookie));
+  assert.equal(entries.status, 401);
+});
+
+test("unauthenticated evidence requests and foreign-origin writes are denied", async () => {
+  const entries = await listEntries(request("GET", "/api/entries"));
+  assert.equal(entries.status, 401);
+  const save = await createEntry(request("POST", "/api/entries", submission));
+  assert.equal(save.status, 401);
+  const foreignWrite = await createEntry(request("POST", "/api/entries", submission, undefined, "https://example.invalid"));
+  assert.equal(foreignWrite.status, 403);
+});
+
+test("clients cannot submit a case manager review", async (t) => {
+  const cookie = fakeAccessDatabase(t, "client");
+  assert.equal((await updateRequest(review, cookie)).status, 403);
+});
+
+test("case managers cannot create achievements or add proof file details", async (t) => {
+  const cookie = fakeAccessDatabase(t, "manager");
+  const save = await createEntry(request("POST", "/api/entries", submission, cookie));
+  assert.equal(save.status, 403);
+  assert.equal((await updateRequest(attachment, cookie)).status, 403);
+});
+
+test("authenticated submissions still require valid text and affirmative consent", async (t) => {
+  const cookie = fakeAccessDatabase(t, "client");
+  for (const body of [
+    { ...submission, achievementText: " ".repeat(25) },
+    { ...submission, achievementText: "a".repeat(2001) },
+    { ...submission, consent: undefined },
+    { ...submission, consent: false },
+  ]) {
+    const response = await createEntry(request("POST", "/api/entries", body, cookie));
+    assert.equal(response.status, 400);
+  }
+});
+
+test("proof metadata over the filename limit is rejected", async (t) => {
+  const cookie = fakeAccessDatabase(t, "client");
+  const response = await updateRequest({ ...attachment, fileName: "a".repeat(252) + ".pdf" }, cookie);
+  assert.equal(response.status, 400);
+});
+
+test("list and review queries use the signed-in workspace", async (t) => {
+  const cookie = fakeAccessDatabase(t, "manager");
+  const read = t.mock.method(mongoose.Query.prototype, "exec", async function () { return []; });
+  const entries = await listEntries(request("GET", "/api/entries", undefined, cookie));
+  assert.equal(entries.status, 200);
+  assert.equal(read.mock.calls.length, 1);
+  assert.deepEqual((read.mock.calls[0].this as Query<unknown, unknown>).getFilter(), { workspaceId });
+  read.mock.restore();
+
+  const write = t.mock.method(mongoose.Query.prototype, "exec", async function () { return null; });
+  assert.equal((await updateRequest(review, cookie)).status, 404);
+  assert.equal(write.mock.calls.length, 1);
+  assert.deepEqual((write.mock.calls[0].this as Query<unknown, unknown>).getFilter(), { _id: entryId, workspaceId });
+});
+
+test("a MongoDB lookup failure returns a private 503 instead of an empty workspace", async (t) => {
+  const cookie = fakeAccessDatabase(t, "client", { unavailable: true });
+  const entries = await listEntries(request("GET", "/api/entries", undefined, cookie));
+  assert.equal(entries.status, 503);
+  assert.equal(entries.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await entries.json(), { error: "Could not load evidence entries. Try again." });
+});
