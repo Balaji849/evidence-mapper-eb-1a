@@ -6,7 +6,7 @@ import { getCriterionById } from "@/lib/criteria";
 import { connectDatabase, storageError } from "@/lib/db";
 import { analyzeAchievement, GeminiAnalysisError } from "@/lib/gemini";
 import { readJson } from "@/lib/request-json";
-import { CreateEntryRequestSchema } from "@/lib/schemas";
+import { CreateEntryRequestSchema, REVIEW_THRESHOLD } from "@/lib/schemas";
 import { EvidenceEntryModel, toEvidenceEntryDTO } from "@/models/EvidenceEntry";
 
 export async function GET(request: NextRequest) {
@@ -49,15 +49,20 @@ export async function POST(request: NextRequest) {
     const analysisConsentAt = new Date();
     const analysis = await analyzeAchievement(achievementText);
     const now = new Date();
+    const criterion = getCriterionById(analysis.criterionId);
+    const score = criterion ? analysis.confidenceScore : 0;
+    const evidence = analysis.missingEvidence.length ? analysis.missingEvidence :
+      criterion?.typicalProof ?? ["A dated record showing your role, what you did and the outcome"];
     const entry = {
       workspaceId: access.workspaceId,
       analysisConsentAt,
       achievementText,
       criterionId: analysis.criterionId,
-      criterionTitle: getCriterionById(analysis.criterionId)?.title ?? null,
+      criterionTitle: criterion?.title ?? null,
       reason: analysis.reason,
-      confidence: analysis.confidence,
-      proofItems: analysis.missingEvidence.map((label) => ({ id: randomUUID(), label, files: [] })),
+      confidenceScore: score,
+      confidence: score < 0.4 ? "low" : score < REVIEW_THRESHOLD ? "medium" : "high",
+      proofItems: evidence.map((label) => ({ id: randomUUID(), label, files: [] })),
       status: "Needs proof" as const,
       managerNote: "",
       createdAt: now,

@@ -164,7 +164,7 @@ export const EntryCard = memo(function EntryCard({
         <StatusBadge status={entry.status} />
       </div>
       <h3 id={headingId}>{entry.criterionTitle ?? "No matching EB-1A criterion"}</h3>
-      <span className="confidence-label">{entry.confidence} match confidence</span>
+      <span className="confidence-label">{entry.confidenceScore ?? entry.confidence} match confidence</span>
 
       <div className="entry-section">
         <h4>Achievement</h4>
@@ -181,7 +181,7 @@ export const EntryCard = memo(function EntryCard({
         <h4>Proof checklist</h4>
         {entry.proofItems.length > 0 ? (
           <>
-            {!manager && <p className="criterion-note">The checklist stores file names, types, and dates.</p>}
+            {!manager && <p className="criterion-note">Please add supporting evidence for each item. The checklist stores file names, types, and dates.</p>}
             <ul className="proof-list">
               {entry.proofItems.map((item) => (
                 <ProofRow key={item.id} item={item} onPatch={manager ? undefined : patchEntry} />

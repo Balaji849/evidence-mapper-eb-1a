@@ -51,6 +51,7 @@ const evidenceEntrySchema = new Schema<EvidenceEntry>({
   criterionTitle: { type: String, default: null },
   reason: { type: String, required: true, trim: true },
   confidence: { type: String, enum: ["low", "medium", "high"] as const, required: true },
+  confidenceScore: { type: Number, min: 0, max: 1 },
   proofItems: { type: [proofItemSchema], default: [] },
   status: { type: String, enum: ENTRY_STATUSES, required: true, default: "Needs proof" },
   managerNote: { type: String, trim: true, maxlength: 2000, default: "" },
@@ -69,6 +70,7 @@ export function toEvidenceEntryDTO(entry: EvidenceEntry): EvidenceEntryDTO {
     criterionTitle: entry.criterionTitle ?? null,
     reason: entry.reason,
     confidence: entry.confidence,
+    confidenceScore: entry.confidenceScore,
     proofItems: entry.proofItems.map(({ id, label, files }) => ({
       id,
       label,

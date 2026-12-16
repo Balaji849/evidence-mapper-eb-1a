@@ -52,7 +52,7 @@ describe("Zod validation schemas", () => {
       criterionId: null,
       reason: "The description does not relate to any EB-1A criterion.",
       missingEvidence: [],
-      confidence: "low",
+      confidenceScore: 0,
     });
     assert.equal(parsed.success, true);
   });

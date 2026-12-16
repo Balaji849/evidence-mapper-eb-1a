@@ -12,7 +12,9 @@ const systemInstruction = [
   "Choose a single criterion only when the described facts clearly match. Otherwise return criterionId null.",
   "Briefly explain the mapping and list specific missing evidence. Never invent supporting facts.",
   "Confidence describes the mapping only. Never predict visa approval, give legal advice, or draw legal conclusions.",
-  ...criteria.map(({ id, title, summary }) => `${id}. ${title}: ${summary}`),
+  "Return confidenceScore from 0 to 1 for how strongly the facts support the suggested match. Use 0 for no match.",
+  "List concrete documents the client can provide, guided by typical proof. For unclear descriptions ask for clarifying evidence.",
+  ...criteria.map(({ id, title, summary, typicalProof }) => `${id}. ${title}: ${summary} Typical proof: ${typicalProof.join("; ")}`),
 ].join("\n");
 
 const responseJsonSchema = z.toJSONSchema(AiAnalysisResultSchema);

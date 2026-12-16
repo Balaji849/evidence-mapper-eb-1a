@@ -35,11 +35,14 @@ export const AnalyzeRequestSchema = z.object({
 
 export const ConfidenceSchema = z.enum(["low", "medium", "high"]);
 
+export const REVIEW_THRESHOLD = 0.7;
+export const ScoreSchema = z.number().min(0).max(1);
+
 export const AiAnalysisResultSchema = z.object({
   criterionId: z.number().int().min(1).max(10).nullable(),
   reason: z.string().trim().min(1),
   missingEvidence: z.array(z.string().trim().min(1)),
-  confidence: ConfidenceSchema,
+  confidenceScore: ScoreSchema,
 });
 
 export const ENTRY_STATUSES = [
@@ -69,6 +72,7 @@ export const EvidenceEntrySchema = z.object({
   criterionTitle: z.string().nullable(),
   reason: z.string().min(1),
   confidence: ConfidenceSchema,
+  confidenceScore: ScoreSchema.optional(),
   proofItems: z.array(ProofItemSchema),
   status: EntryStatusSchema,
   managerNote: z.string(),

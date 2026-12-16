@@ -6,7 +6,7 @@ const achievementText = "I reviewed two fictional conference papers.";
 const analysis = {
   criterionId: 4,
   reason: "The achievement describes peer review.",
-  confidence: "medium",
+  confidenceScore: 0.65,
   missingEvidence: ["A review acknowledgment"],
 };
 
