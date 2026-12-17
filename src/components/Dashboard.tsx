@@ -4,6 +4,7 @@ import { awaitingReview, lowConfidence, missingProof, overdue, summarize } from 
 import { requestEvidence } from "@/lib/evidence-api";
 import { ProfileSchema, type ApplicantProfile, type CreateEntryRequest, type EvidenceEntryDTO as Entry, type PatchEntryRequest, type WorkspaceRole } from "@/lib/schemas";
 import { AchievementForm } from "./AchievementForm";
+import { Verification, useVerifications } from "./Verification";
 import { EntryCard } from "./EntryCard";
 import type { EntryLoadState } from "./EntryList";
 
@@ -74,6 +75,7 @@ type DashboardProps = {
 };
 
 export function Dashboard({ role, entries, state, retry, add, patch }: DashboardProps) {
+  const verifications = useVerifications(entries);
   const manager = role === "manager";
   const [screen, setScreen] = useState<"entries" | "profile" | "add" | "criteria" | "applicants">("entries");
   const [query, setQuery] = useState("");
@@ -87,6 +89,8 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
   const stats = summarize(entries, now);
   const filters: Record<string, (entry: Entry) => boolean> = {
     "All entries": () => true,
+    "Employer requests": e => !!verifications.rows[e.id],
+    "Awaiting approval": e => verifications.rows[e.id]?.status === "review",
     "Pending review": awaitingReview,
     "Low confidence": lowConfidence,
     "Overdue": e => overdue(e, now),
@@ -196,6 +200,7 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
             <div className="desk-ref">{selected.demoEntry && "Test entry · "}#{selected.id.slice(-8)} · {dates.format(new Date(selected.createdAt))}</div>
             {manager && <p className="desk-person">{[selected.profile?.name || "Applicant", selected.applicantRef?.slice(-6), selected.profile?.field].filter(Boolean).join(" · ")}</p>}
             {manager && <Activity entry={selected} />}
+            <Verification key={"verify"+selected.id} entry={selected} manager={manager} store={verifications} />
             <EntryCard key={selected.id} entry={selected} manager={manager} onPatch={patch} />
           </> : <div className="desk-empty">
             <h2>{entries.length ? "No results" : manager ? "Your queue is empty" : "Add your first achievement"}</h2>
