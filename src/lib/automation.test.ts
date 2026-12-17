@@ -11,7 +11,7 @@ function run(job: string, mode = "", token = secret) {
   }), { params: Promise.resolve({ job }) });
 }
 
-test("n8n imports use the three protected routes and preview manual runs", () => {
+test("n8n imports use protected routes and preview manual runs", () => {
   const jobs = readdirSync("n8n").filter(file => file.endsWith(".json")).map(file => {
     const workflow = JSON.parse(readFileSync("n8n/" + file, "utf8"));
     assert.equal(workflow.active, false);
@@ -20,7 +20,7 @@ test("n8n imports use the three protected routes and preview manual runs", () =>
     assert.match(http.queryParameters.parameters[0].value, /production' \? 'live' : 'preview'/);
     return new URL(http.url).pathname;
   });
-  assert.deepEqual(jobs.sort(), ["escalation", "reminder", "report"].map(job => "/api/automation/" + job));
+  assert.deepEqual(jobs.sort(), ["escalation", "reminder", "report", "verification"].map(job => "/api/automation/" + job));
 });
 
 test("automation denies unauthorized access, previews without email and deduplicates live messages", async t => {

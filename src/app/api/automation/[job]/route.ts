@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { employerJob } from "@/lib/employer-job";
 import { privateJson, scopeEntries } from "@/lib/access";
 import { connectDatabase } from "@/lib/db";
 import { dispatchAlert, sendManagerMessage, settings } from "@/lib/manager-alert";
@@ -16,6 +17,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
     return privateJson({ error: "Unauthorized" }, 401);
   }
   const { job } = await params;
+  if (job === "verification") {
+    try { return await employerJob(new URL(request.url).searchParams.get("mode") !== "live"); }
+    catch { return privateJson({error:"Verification job unavailable."},503); }
+  }
   if (!["escalation", "reminder", "report"].includes(job)) return privateJson({ error: "Unknown job" }, 404);
   const preview = new URL(request.url).searchParams.get("mode") !== "live";
   const workspaceId = process.env.PUBLIC_REVIEW_WORKSPACE_ID?.trim();

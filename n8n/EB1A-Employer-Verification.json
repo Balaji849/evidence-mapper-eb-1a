@@ -1,0 +1,91 @@
+{
+  "name": "EB1A-Employer-Verification",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "nodes": [
+    {
+      "id": "schedule-verification",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */5 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "post-verification",
+      "name": "Process approved invitations and reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-app.example/api/automation/verification",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mode",
+              "value": "={{ $execution.mode === 'production' ? 'live' : 'preview' }}"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 65000
+        }
+      }
+    },
+    {
+      "id": "setup-verification",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -245
+      ],
+      "parameters": {
+        "content": "### Process approved invitations and reminders\nReplace the example host with your deployed Evidence Mapper host. Select the Evidence Mapper templated credential for X-Evidence-Automation. Run manually to preview counts. Publish only when ready to send emails.",
+        "width": 565,
+        "height": 175
+      }
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Process approved invitations and reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

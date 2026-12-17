@@ -1,5 +1,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" source("../") important;
+/* The landing kit uses these for grid columns, not inset offsets. */
+@source not inline("start-7 start-10");
 
 @theme {
   --color-lagoon: #086a73;

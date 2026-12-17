@@ -187,6 +187,7 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
               <span>{manager ? e.profile?.name || "Applicant " + (e.applicantRef?.slice(-6) ?? "—") : dates.format(new Date(e.createdAt))}
                 <small>#{e.id.slice(-8)}</small></span>
               <strong>{e.criterionTitle ?? "No matching criterion"}</strong>
+              {verifications.rows[e.id] && <span className="text-lagoon font-semibold">Employer · {verifications.rows[e.id].status === "review" ? "Awaiting manager approval" : verifications.rows[e.id].status}</span>}
               <span className="desk-excerpt">{e.achievementText}</span>
               <span className="desk-state">{manager ? overdue(e, now) ? "Overdue" : awaitingReview(e) ? "Pending review" : "Reviewed" : e.status}
                 {manager && lowConfidence(e) && <em>Low confidence</em>}
