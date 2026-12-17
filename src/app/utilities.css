@@ -1,0 +1,8 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source("../") important;
+
+@theme {
+  --color-lagoon: #086a73;
+  --color-ink: #1f3038;
+  --color-mist: #edf7f6;
+}

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-css-tags, @next/next/no-page-custom-font */
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./utilities.css";
 
 const description =
   "Map achievements to EB-1A evidence criteria and track what proof to collect.";

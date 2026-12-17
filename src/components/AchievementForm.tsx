@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { screenDraft } from "@/lib/screening";
 import {
   ACHIEVEMENT_MAX_LENGTH,
   ACHIEVEMENT_MIN_LENGTH,
@@ -24,9 +25,12 @@ export function AchievementForm({
   const requestId = useRef<string>(undefined);
   const [completed, setCompleted] = useState(false);
   const count = text.trim().length;
+  const review = screenDraft(text);
   const pendingLabel = "Analyzing and saving…";
 
   function updateText(value: string) {
+    setConsent(false);
+    setConsentError(false);
     setText(value);
     setFieldError("");
     setRequestError("");
@@ -36,7 +40,7 @@ export function AchievementForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || checkingSession) return;
+    if (pending || checkingSession || !review || review.flags.length) return;
 
     setRequestError("");
     setCompleted(false);
@@ -73,7 +77,7 @@ export function AchievementForm({
     <section className="panel achievement-panel" aria-labelledby="achievement-heading">
       <div className="panel-heading">
         <h3 id="achievement-heading">Describe an achievement</h3>
-        <p>Include what you did, who was involved, and the result.</p>
+        <p>Describe your role, what changed and how you know. Leave out restricted details.</p>
       </div>
 
       <form noValidate onSubmit={submit}>
@@ -81,7 +85,8 @@ export function AchievementForm({
         <textarea
           ref={field}
           id="achievement"
-          name="achievementText"
+          autoComplete="off"
+          spellCheck={false}
           rows={5}
           placeholder="What did you do, and what came of it?"
           required
@@ -98,13 +103,26 @@ export function AchievementForm({
           </span>
         </div>
         {fieldError && <p className="form-error" id="achievement-error" role="alert">{fieldError}</p>}
+        <section aria-label="Confidential Achievement Translator" className="my-5 grid gap-2 rounded-xl border-l-4 border-solid border-lagoon bg-mist p-4 text-sm text-ink">
+          <h4 className="font-semibold text-base">Confidential Achievement Translator</h4>
+          <p className="text-sm leading-6">Draft stays in this tab until submission. Local checks can miss names and sensitive details. Only share what you have permission to disclose.</p>
+          {!review ? <p role="alert">Screening failed. Edit your draft to retry.</p> : review.flags.length ? <>
+            <p role="status" className="font-semibold text-amber-900">Review before sharing · {review.flags.join(", ")}</p>
+            <p className="whitespace-pre-wrap wrap-anywhere">{review.summary}</p>
+            <button type="button" className="justify-self-start font-semibold underline underline-offset-4 cursor-pointer" onClick={() => {updateText(review.summary); field.current?.focus();}}>Replace flagged details in draft</button>
+          </> : count > 0 && <>
+            <strong className="text-lagoon">Preview sent to Gemini and saved</strong>
+            <p className="whitespace-pre-wrap wrap-anywhere">{review.summary}</p>
+          </>}
+          {count > 0 && <button type="button" disabled={pending} className="justify-self-start cursor-pointer underline" onClick={() => updateText("")}>Clear draft</button>}
+        </section>
         <label className="consent-field">
           <input
             ref={consentField}
             type="checkbox"
             required
             checked={consent}
-            disabled={pending}
+            disabled={pending || !review || !!review.flags.length}
             aria-invalid={consentError}
             aria-describedby={consentError ? "achievement-privacy consent-error" : "achievement-privacy"}
             onChange={(event) => {
@@ -119,7 +137,7 @@ export function AchievementForm({
         {requestError && <p className="form-error" role="alert">{requestError}</p>}
 
         <div className="analysis-actions">
-          <button type="submit" className="button button-primary analyze-button" disabled={pending || checkingSession}>
+          <button type="submit" className="button button-primary analyze-button" disabled={pending || checkingSession || !review || !!review.flags.length}>
             {pending ? pendingLabel : "Analyze achievement"}
             {!pending && <span className="button-arrow" aria-hidden="true">→</span>}
           </button>
