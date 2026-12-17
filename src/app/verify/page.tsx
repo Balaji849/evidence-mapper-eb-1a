@@ -74,7 +74,7 @@ export default function Verify() {
             </p>
           ) : (
             <form
-              className="grid gap-5 text-base leading-6"
+              className="em-grid gap-5 text-base leading-6"
               onSubmit={(e) => {
                 e.preventDefault();
                 void send(step);
@@ -103,7 +103,7 @@ export default function Verify() {
                   </label>
                   <button
                     type="button"
-                    className="justify-self-start cursor-pointer underline"
+                    className="min-h-11 justify-self-start cursor-pointer border-0 bg-transparent p-0 text-lagoon underline underline-offset-4"
                     disabled={busy}
                     onClick={() => send("request")}
                   >
@@ -152,7 +152,7 @@ export default function Verify() {
                 </p>
               )}
               <button
-                className="cursor-pointer rounded-lg bg-lagoon px-5 py-3 font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
+                className="cursor-pointer rounded-lg border-0 bg-lagoon px-5 py-3 font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
                 disabled={busy}
               >
                 {busy

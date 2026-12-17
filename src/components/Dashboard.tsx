@@ -137,7 +137,7 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
     </div>
     {screen === "profile" ? <Profile /> : screen === "add" ?
       <AchievementForm checkingSession={false} onComplete={async input => { await add(input); show("All entries"); }} /> : <>
-      <div className="mb-[26px] grid grid-cols-2 gap-px overflow-clip rounded-[18px] bg-[#366069] min-[821px]:grid-cols-4">
+      <div className="mb-[26px] em-grid grid-cols-2 gap-px overflow-clip rounded-[18px] bg-[#366069] min-[821px]:grid-cols-4">
         {metrics.map(([label, count]) => <button key={label} className="desk-metric"
           aria-pressed={label === "Criteria mapped" ? screen === "criteria" : label === "Applicants" ? screen === "applicants" : screen === "entries" && label === filter}
           onClick={() => label === "Criteria mapped" ? setScreen("criteria") : label === "Applicants" ? setScreen("applicants") : show(label)}>
@@ -170,7 +170,7 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
             <span>{String(c.id).padStart(2, "0")}</span>{c.title}<strong>{count ? count + (count === 1 ? " entry →" : " entries →") : "No match"}</strong>
           </button>;
         })}
-      </div> : <div className="grid grid-cols-1 items-start gap-[22px] min-[821px]:grid-cols-[minmax(300px,.78fr)_minmax(0,1.38fr)] min-[821px]:gap-6">
+      </div> : <div className="em-grid grid-cols-1 items-start gap-[22px] min-[821px]:grid-cols-[minmax(300px,.78fr)_minmax(0,1.38fr)] min-[821px]:gap-6">
         <section className="desk-paper desk-index" aria-label={manager ? "Review queue" : "My achievements"}>
           <h2>{manager ? "Review queue" : "Achievements"} <small>{visible.length}</small></h2>
           <input type="text" aria-label="Search entries" placeholder={manager ? "Applicant, reference or text" : "Search achievements"} value={query} onChange={e => setQuery(e.target.value)} />
@@ -178,7 +178,7 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
             {Object.keys(filters).filter(key => manager || !["Overdue", "Email issues"].includes(key)).map(key => <option key={key}>{key}</option>)}
             {criteria.filter(c => stats.criteria.has(c.id)).map(c => <option key={c.id}>{c.title}</option>)}
           </select>
-          <div className="desk-list grid max-h-[330px] overflow-y-auto [scrollbar-width:thin] min-[821px]:max-h-[64svh]">
+          <div className="desk-list em-grid max-h-[330px] overflow-y-auto [scrollbar-width:thin] min-[821px]:max-h-[64svh]">
             {visible.map(e => <button key={e.id} aria-pressed={e.id === selected?.id} aria-controls="desk-detail"
               onClick={() => {
                 setChosen(e.id);
@@ -203,7 +203,7 @@ export function Dashboard({ role, entries, state, retry, add, patch }: Dashboard
             {manager && <Activity entry={selected} />}
             <Verification key={"verify"+selected.id} entry={selected} manager={manager} store={verifications} />
             <EntryCard key={selected.id} entry={selected} manager={manager} onPatch={patch} />
-          </> : <div className="grid min-h-[200px] content-center justify-items-start gap-4">
+          </> : <div className="em-grid min-h-[200px] content-center justify-items-start gap-4">
             <h2>{entries.length ? "No results" : manager ? "Your queue is empty" : "Add your first achievement"}</h2>
             {entries.length ? <button className="button button-secondary" onClick={() => show("All entries")}>Clear filters</button>
               : manager ? <p>Assigned submissions will appear here.</p> : <p>Use Add achievement to get a suggested criterion and a list of supporting documents.</p>}

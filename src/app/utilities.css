@@ -2,6 +2,10 @@
 @import "tailwindcss/utilities.css" source("../") important;
 /* The landing kit uses these for grid columns, not inset offsets. */
 @source not inline("start-7 start-10");
+/* Legacy .grid forces every child to span twelve columns. */
+@utility em-grid {
+  display: grid;
+}
 
 @theme {
   --color-lagoon: #086a73;

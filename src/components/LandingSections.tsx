@@ -76,7 +76,7 @@ export function HeroCollage() {
             Compare achievements with 10 EB-1A criteria and track proof
             records for review. Not legal advice; expert review required.
           </p>
-          <div className="hero__actions">
+          <div className="hero__actions mt-[2px] flex flex-wrap gap-2 sm:mt-[var(--s-1)] sm:gap-[var(--s-3)]">
             <a className="btn btn--primary" href="#workspace">
               Start check
             </a>
@@ -84,8 +84,8 @@ export function HeroCollage() {
               See criteria
             </a>
           </div>
-          <p className="hero__proof">
-            Proof entries store file names, MIME types, and dates only.
+          <p className="hero__proof m-0 font-[family-name:var(--font-mono)] text-[11.5px] leading-[1.45] text-[var(--muted)] sm:text-[13px]">
+            Screen sensitive details in your browser before sharing.
           </p>
         </div>
 
@@ -157,23 +157,23 @@ export function WorkflowAppFrame() {
       className="section app-frame"
       aria-labelledby="workflow-title"
     >
-      <div className="wrap grid grid--top app-frame__grid">
-        <div className="app-frame__copy span-5">
+      <div className="wrap grid grid--top items-start gap-y-[var(--s-6)]">
+        <div className="app-frame__copy span-5 em-grid content-start gap-[var(--s-4)]">
           <p className="t-label muted">Petitioner workflow</p>
           <h2 id="workflow-title">Review criteria and missing records</h2>
           <p className="app-frame__lead">
             Submit an achievement summary with consent, inspect typical USCIS
             proof requirements, and log file metadata before counsel review.
           </p>
-          <ul className="checks workflow-checks">
+          <ul className="checks mt-[var(--s-2)] text-[15px] leading-normal">
             <li>Matches entries to 10 regulatory EB-1A headings</li>
             <li>Builds a per-entry proof checklist with readiness states</li>
-            <li>Separates petitioner uploads from manager review notes</li>
+            <li>Requires your consent and manager approval for employer outreach</li>
           </ul>
         </div>
 
         <div
-          className="panel app-frame__panel span-6 start-7"
+          className="panel app-frame__panel span-6 start-7 min-w-0 max-w-full max-lg:inset-x-auto"
           data-fx="grain-gradient"
           data-fx-params='{"speed":0.02,"calm":0.5,"calmX":0.35,"calmY":0.5}'
         >

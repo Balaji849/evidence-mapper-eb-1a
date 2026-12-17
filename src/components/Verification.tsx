@@ -87,7 +87,7 @@ export function Verification({
   }
   if (entry.demoEntry || (manager && !row && !store.error)) return null;
   return (
-    <section className="my-5 grid min-w-0 gap-3 rounded-xl bg-mist p-5 text-sm text-ink wrap-anywhere">
+    <section className="my-5 em-grid min-w-0 gap-3 rounded-xl bg-mist p-5 text-sm text-ink wrap-anywhere">
       <h3 className="text-lg font-semibold">Employer verification</h3>
       {store.error && <p role="alert">{store.error}</p>}
       {row && (
@@ -95,14 +95,27 @@ export function Verification({
           <strong role="status" className="text-lagoon">
             {labels[row.status]}
           </strong>
-          <ol aria-label="Verification progress" className="m-0 grid list-none gap-2 p-0 text-xs sm:grid-cols-3">
+          <ol
+            aria-label="Verification progress"
+            className="m-0 em-grid list-none gap-2 p-0 text-xs sm:grid-cols-3"
+          >
             {["Applicant consent", "Manager approval", "Employer reply"].map((label, index) => {
-              const complete = index === 0 || (index === 1
-                ? row.approved
-                : ["confirmed","corrected","declined"].includes(row.status));
-              return <li key={label} className={complete ? "border-l-2 border-solid border-lagoon pl-2 font-semibold text-lagoon" : "border-l-2 border-solid border-slate-300 pl-2 text-slate-600"}>
-                {complete ? "✓ " : (index + 1) + ". "}{label}
-              </li>;
+              const complete =
+                index === 0 ||
+                (index === 1 ? row.approved : ["confirmed", "corrected", "declined"].includes(row.status));
+              return (
+                <li
+                  key={label}
+                  className={
+                    complete
+                      ? "border-0 border-l-2 border-solid border-lagoon pl-2 font-semibold text-lagoon"
+                      : "border-0 border-l-2 border-solid border-slate-300 pl-2 text-slate-600"
+                  }
+                >
+                  {complete ? "✓ " : index + 1 + ". "}
+                  {label}
+                </li>
+              );
             })}
           </ol>
           <div>{row.recipient}</div>
@@ -130,7 +143,7 @@ export function Verification({
                 require new approvals.
               </p>
               <button
-                className="justify-self-start underline cursor-pointer"
+                className="min-h-11 justify-self-start cursor-pointer border-0 bg-transparent p-0 underline underline-offset-4"
                 disabled={busy}
                 onClick={() => act("revoke")}
               >
@@ -154,7 +167,7 @@ export function Verification({
             Request a supervisor’s confirmation
           </summary>
           <form
-            className="grid gap-3 pt-4"
+            className="em-grid gap-3 pt-4"
             onSubmit={(e) => {
               e.preventDefault();
               void act("consent");
