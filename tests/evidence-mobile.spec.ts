@@ -25,6 +25,46 @@ const entry: EvidenceEntryDTO = {
 
 test.use({ viewport: { width: 320, height: 740 } });
 
+test("long evidence results stay below the heading and fill the desktop panel while scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 864 });
+  await page.route("**/api/session", route => route.fulfill({ json: { role: "client" } }));
+  await page.route("**/api/entries", route => route.fulfill({ json: [1, 2, 3].map(id => ({
+    ...entry, id: String(id), reason: entry.reason.repeat(10),
+  })) }));
+  await page.goto("/#workspace");
+  const list = page.locator(".entry-list");
+  await expect(list.locator("article")).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1536, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 864 });
+    await list.locator('input[type="file"]').last().evaluate(input => {
+      input.focus();
+      input.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const layout = await list.evaluate(el => {
+      const panel = el.closest(".evidence-panel")!;
+      const heading = panel.querySelector(".panel-heading")!.getBoundingClientRect();
+      const bounds = panel.getBoundingClientRect();
+      const rows = el.getBoundingClientRect();
+      const last = el.lastElementChild!.getBoundingClientRect();
+      return {
+        top: heading.top - bounds.top, gap: rows.top - heading.bottom,
+        bottom: bounds.bottom - rows.bottom, height: rows.height,
+        lastVisible: last.bottom <= rows.bottom + 1, scroll: el.scrollTop,
+        panelScroll: panel.scrollTop,
+      };
+    });
+    expect(layout.top).toBeGreaterThan(0);
+    expect(layout.gap).toBeGreaterThanOrEqual(0);
+    expect(layout.bottom).toBeLessThan(40);
+    expect(layout.height).toBeGreaterThan(250);
+    expect(layout.lastVisible).toBe(true);
+    expect(layout.scroll).toBeGreaterThan(0);
+    expect(layout.panelScroll).toBe(0);
+  }
+});
+
 for (const role of ["client", "manager"] as const) {
   test(`${role} proof file details fit a 320px viewport`, async ({ page }) => {
     await page.route("**/api/session", (route) => route.fulfill({ json: { role } }));

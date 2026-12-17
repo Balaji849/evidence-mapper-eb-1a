@@ -1,4 +1,5 @@
 import { PaperDossierStage } from "./PaperDossierStage";
+import Link from "next/link";
 
 export function SiteNav() {
   return (
@@ -22,9 +23,7 @@ export function SiteNav() {
             </a>
           </div>
           <div className="nav__item">
-            <a className="nav__link" href="#workspace">
-              Workspace
-            </a>
+            <Link className="nav__link" href="/dashboard">My dashboard</Link>
           </div>
           <div className="nav__item">
             <a className="nav__link" href="#faq">
@@ -684,33 +683,32 @@ export function FaqSection() {
 
 export function ClosingFooter() {
   return (
-    <footer className="footer closing footer--statement">
+    <footer
+      className="footer closing footer--statement"
+      aria-labelledby="close-title"
+    >
       <div className="wrap">
         <div className="closing__cta close--type">
-          <p className="t-label muted">Not legal advice · Expert review required</p>
-          <h2>Start EB-1A evidence check</h2>
-          <p className="lead">
-            Compare achievements against 10 EB-1A criteria and keep file metadata
-            ready for attorney review.
-          </p>
+          <div className="section-head">
+            <p className="t-label muted">EB-1A workspace</p>
+            <h2 id="close-title">Start EB-1A evidence check</h2>
+            <p className="lead">
+              Compare achievements against 10 EB-1A criteria and keep file
+              metadata ready for attorney review.
+            </p>
+          </div>
           <a className="btn btn--primary btn--xl btn--wide" href="#workspace">
-            <span>Open workspace</span>
-            <svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="true">
-              <path
-                d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+            <span>Start check</span>
+            <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+              <path className="m-arrow__stem" d="M1 6h8" />
+              <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
             </svg>
           </a>
         </div>
 
         <div className="closing__links">
           <div className="grid">
-            <div className="span-5">
+            <div className="span-5 footer__brand">
               <a className="footer__mark" href="#top">
                 Evidence Mapper
               </a>

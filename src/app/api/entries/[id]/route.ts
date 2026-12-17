@@ -33,7 +33,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (patch.action === "update_review") {
       const entry = await EvidenceEntryModel.findOneAndUpdate(
         filter,
-        { $set: { status: patch.status, managerNote: patch.managerNote } },
+        { $set: { status: patch.status, managerNote: patch.managerNote, reviewedAt: new Date() }, $unset: { retryAt: 1 } },
         updateOptions,
       ).lean().exec();
       return entry

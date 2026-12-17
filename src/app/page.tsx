@@ -29,11 +29,9 @@ export default function Home() {
         >
           <div className="wrap workspace-shell">
             <div className="section-head workspace-intro">
-              <p className="t-label muted">Live workspace</p>
-              <h2 id="workspace-section-title">Interactive EB-1A evidence workspace</h2>
+              <h2 id="workspace-section-title">Check your EB-1A evidence</h2>
               <p className="workspace-intro__lead">
-                Sign in with your workspace code to log achievement entries,
-                review suggested EB-1A criteria, and attach local file metadata.
+                Paste an achievement to compare it with the 10 EB-1A criteria. No sign-in needed to start.
               </p>
             </div>
             <WorkspaceAccess />

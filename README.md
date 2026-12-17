@@ -30,7 +30,20 @@ Use Node.js 22.9 or newer, a running MongoDB instance, and a Gemini API key.
 1. Run `npm ci`.
 2. Copy [`.env.example`](.env.example) to `.env.local`. For local MongoDB, set `MONGODB_URI=mongodb://127.0.0.1:27017/evidence_mapper`. Add your own `GEMINI_API_KEY` and keep the example `GEMINI_MODEL`.
 3. Run `npm run access -- create`. The command prints separate client and case manager codes for one workspace. Keep the codes private.
-4. Run `npm run dev` and open [the local app](http://127.0.0.1:3000). Try **Research article** in the client form, then sign in with the case manager code to review the saved entry.
+4. Set `PUBLIC_REVIEW_WORKSPACE_ID` to the workspace UUID from step 3. Use the same UUID in the email mapping below. Keep access codes private.
+5. Run `npm run dev` and open [Start check](http://127.0.0.1:3000/#workspace). Describe an achievement, consent and select **Analyze achievement**. Save the private return code before leaving.
+
+### Private dashboards
+
+- [Applicant dashboard](http://127.0.0.1:3000/dashboard) accepts the private return code. Applicants can add achievements, record file details, review feedback and optionally share a display name and field of work with the assigned manager. Criteria mapped counts distinct suggested matches across saved achievements.
+- [Manager dashboard](http://127.0.0.1:3000/manager) accepts a manager code. Each workspace with submissions counts as one applicant. Search by name, reference or achievement and select an entry to save a review. Saving a review clears the pending flag even if the status remains **Needs proof**. Entries awaiting a first review for at least 24 hours appear under **Overdue**.
+- Sign out before switching roles in one browser. The activity panel shows available timestamps and the most recent review. Provider acceptance does not confirm inbox delivery.
+
+### Public submissions
+
+Visitors can type immediately. The first valid submission creates a separate client workspace and a 12-hour session. Only the new client and assigned manager can access that client's entries. The original client in the manager's workspace cannot see other clients' submissions. The return code is shown once and stored as a hash on the server.
+
+Public intake requires an active manager grant in the configured workspace. Without it, existing users can still sign in. The server allows 12 new public workspaces and 12 public analyses per 10-minute window across all visitors. Review those shared limits and add per-visitor abuse protection before a high-traffic launch.
 
 ### Manager email alerts
 

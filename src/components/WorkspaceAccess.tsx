@@ -1,10 +1,13 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { requestEvidence } from "@/lib/evidence-api";
 import type { WorkspaceRole } from "@/lib/schemas";
 
-const EvidenceWorkspace = lazy(() => import("./EvidenceWorkspace").then(({ EvidenceWorkspace }) => ({ default: EvidenceWorkspace })));
+import { EvidenceWorkspace } from "./EvidenceWorkspace";
+import { z } from "zod";
+const newSession = z.object({ role: z.literal("client"), returnCode: z.string().length(64) });
 
 type Role = WorkspaceRole | null;
 type Session = { role: Role };
@@ -18,11 +21,13 @@ const sessionSchema = {
   },
 };
 
-export function WorkspaceAccess() {
+export function WorkspaceAccess({ dashboard }: { dashboard?: WorkspaceRole }) {
   const [role, setRole] = useState<Role>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [returnCode, setReturnCode] = useState("");
+  const [generation, setGeneration] = useState(0);
   const [code, setCode] = useState("");
 
   useEffect(() => {
@@ -46,6 +51,8 @@ export function WorkspaceAccess() {
       if (event.key === "evidence-workspace-signed-out") {
         controller.abort();
         setLoading(false);
+        setReturnCode("");
+        setGeneration(value => value + 1);
         setRole(null);
       }
     }
@@ -65,7 +72,7 @@ export function WorkspaceAccess() {
       const session = await requestEvidence("/api/session", sessionSchema, "Could not sign in. Try again.", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, expectedRole: dashboard }),
       });
       setCode("");
       setRole(session.role);
@@ -82,6 +89,8 @@ export function WorkspaceAccess() {
     setError("");
     try {
       await requestEvidence("/api/session", sessionSchema, "Could not sign out. Try again.", { method: "DELETE" });
+      setReturnCode("");
+      setGeneration(value => value + 1);
       setRole(null);
       try { localStorage.setItem("evidence-workspace-signed-out", String(Date.now())); } catch { /* Storage may be disabled. */ }
     } catch (error) {
@@ -91,78 +100,110 @@ export function WorkspaceAccess() {
     }
   }
 
-  const accessPanel = (
-    <div className="workspace-content grid grid--top access-split">
-      <section className="panel access-panel span-5" aria-labelledby="access-heading">
-        <div className="panel-heading">
-          <h3 id="access-heading">Open your evidence workspace</h3>
-          <p>Use the access code issued for your workspace.</p>
-        </div>
-        {loading || role ? <p className="access-form-placeholder" role="status">{loading ? "Checking workspace access…" : "Loading evidence workspace…"}</p> : (
-          <form onSubmit={signIn}>
-            <label className="field-label" htmlFor="access-code">Workspace access code</label>
-            <input
-              id="access-code"
-              type="password"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={code}
-              maxLength={80}
-              required
-              onChange={(event) => setCode(event.target.value)}
-            />
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-          </form>
-        )}
-      </section>
+  async function start() {
+    if (loading || busy) throw new Error("Please wait a moment and try again.");
+    setBusy(true);
+    setError("");
+    try {
+      const session = await requestEvidence("/api/session", newSession, "Could not start a workspace. Try again.", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start", consent: true }),
+      });
+      setReturnCode(session.returnCode);
+      setCode("");
+      setRole(session.role);
+    } finally {
+      setBusy(false);
+    }
+  }
 
-      <div className="panel access-preview span-6 start-7">
-        <div className="stage stage--fade-b">
-          <div className="at-rise fit" style={{ ["--ax" as string]: "24px", ["--fit-max" as string]: "430px" }}>
-            <div className="ui ui-panel ui-checks" data-ui="checklist" data-ui-still="">
-              <div className="ui-checks__head">
-                <div className="ui-title">10 EB-1A workspace criteria</div>
-                <span className="ui-spacer" />
-                <div className="ui-meta" data-checks-count="">3 ready</div>
-              </div>
-              <div className="ui-checks__bar">
-                <i data-checks-bar="" style={{ ["--k" as string]: "0.75" }} />
-              </div>
-              <ul className="ui-checks__list">
-                <li className="ui-check is-done">
-                  <span className="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" /></svg></span>
-                  <span className="ui-check__label">Criterion 04 · Judging work of peers</span>
-                </li>
-                <li className="ui-check is-done">
-                  <span className="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" /></svg></span>
-                  <span className="ui-check__label">Criterion 06 · Authorship of articles</span>
-                </li>
-                <li className="ui-check is-done">
-                  <span className="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" /></svg></span>
-                  <span className="ui-check__label">Criterion 08 · Leading or critical role</span>
-                </li>
-                <li className="ui-check">
-                  <span className="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5" /></svg></span>
-                  <span className="ui-check__label">Criterion 05 · Original scientific contributions</span>
-                </li>
-              </ul>
-            </div>
+  if (dashboard) {
+    const manager = dashboard === "manager";
+    const allowed = role === dashboard;
+    const other = manager ? "/dashboard" : "/manager";
+    return (
+      <div className={allowed ? "desk" : "desk desk-guest"} id="workspace">
+        <a className="skip-link" href="#desk-main">Skip to dashboard</a>
+        <header className="desk-top">
+          <div className="desk-wrap">
+            <Link href="/" className="desk-logo"><i aria-hidden="true" />Evidence Mapper</Link>
+            <nav aria-label="Account">
+              {role ? <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+                : <Link href={other}>{manager ? "Applicant access" : "Manager login"}</Link>}
+            </nav>
           </div>
-        </div>
+        </header>
+        <main id="desk-main" tabIndex={-1}>
+          <section data-screen="free" aria-label={manager ? "Case manager dashboard" : "Applicant dashboard"}>
+          <div className={allowed ? "wrap desk-wrap" : "wrap desk-wrap desk-login"}>
+          {allowed ? <>
+            {error && <p role="alert" className="form-error">{error}</p>}
+            <EvidenceWorkspace key={generation} dashboard accessRole={role} checkingSession={loading}
+              onSignOut={signOut} onStart={start} signInPanel={null} />
+          </> : (
+            <>
+              <div className="desk-intro hero-text">
+                <p className="desk-label">EB-1A / {manager ? "Case manager" : "Applicant"}</p>
+                <h1>{manager ? "Review applicant evidence" : "Your EB-1A evidence workspace"}</h1>
+                <p>{manager ? "Find cases waiting more than 24 hours, check supporting records and leave feedback for applicants." :
+                  "Track achievements across the 10 criteria, check which documents you still need and read your case manager’s feedback."}</p>
+                {!manager && <Link href="/#workspace">Start a new assessment →</Link>}
+              </div>
+              <div className="desk-paper desk-access">
+                {loading ? <p role="status">Checking your session…</p> : role ? <>
+                  <h2>Another dashboard is open</h2>
+                  <p>Sign out to switch roles, or return to your current dashboard.</p>
+                  <Link href={other}>Return to dashboard →</Link>
+                </> : (
+                  <form onSubmit={signIn} className="access-form" aria-labelledby="desk-signin">
+                    <strong id="desk-signin">{manager ? "Manager sign-in" : "Applicant sign-in"}</strong>
+                    <label htmlFor="desk-code">{manager ? "Manager access code" : "Private return code"}</label>
+                    <input id="desk-code" type="password" required maxLength={80} autoComplete="off"
+                      value={code} onChange={event => setCode(event.target.value)} />
+                    <p>Keep this code private. Anyone with it can open {manager ? "the review queue" : "your submissions"}.</p>
+                    <button disabled={busy} className="button button-primary">{busy ? "Signing in…" : "Open dashboard"}</button>
+                    <details className="desk-help">
+                      <summary>Where can I find my code?</summary>
+                      <p>{manager ? "Use the manager code issued when your workspace was created. Ask your administrator for a new one if you’ve lost it." :
+                        "After your first submission, open “Save your private code to return later” on the assessment page. If you already left that session, check where you saved the code."}</p>
+                    </details>
+                  </form>
+                )}
+                {error && <p role="alert" className="form-error">{error}</p>}
+              </div>
+            </>
+          )}
+          </div>
+          </section>
+        </main>
       </div>
-    </div>
-  );
-
-  if (!role) return accessPanel;
+    );
+  }
 
   return (
     <>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <Suspense fallback={accessPanel}>
-        <EvidenceWorkspace accessRole={role} onSignOut={signOut} />
-      </Suspense>
+      {returnCode && (
+        <details className="return-code">
+          <summary>Save your private code to return later</summary>
+          <p>Copy this code before you leave. Anyone with it can open your entries.</p>
+          <input aria-label="Private return code" type="text" readOnly value={returnCode} onFocus={event => event.target.select()} />
+        </details>
+      )}
+      <EvidenceWorkspace
+        key={generation}
+        checkingSession={loading}
+        accessRole={role}
+        onStart={start}
+        onSignOut={signOut}
+        signInPanel={
+          <div className="return-code dashboard-links">
+            <Link href="/dashboard">Continue my assessment →</Link>
+            <Link href="/manager">Manager login</Link>
+          </div>
+        }
+      />
     </>
   );
 }

@@ -6,6 +6,7 @@ import { NextRequest } from "next/server";
 import { GET as listEntries, POST as createEntry } from "@/app/api/entries/route";
 import { PATCH as updateEntry } from "@/app/api/entries/[id]/route";
 import { GET as getSession, POST as signIn } from "@/app/api/session/route";
+import { GET as loadProfile, PUT as saveProfile } from "@/app/api/profile/route";
 import type { WorkspaceRole } from "./schemas";
 
 const host = "127.0.0.1:3000";
@@ -59,10 +60,18 @@ function fakeAccessDatabase(t: TestContext, role: WorkspaceRole, options: { expi
     findOne: async (filter: { _id: string }) =>
       filter._id === session.grantId ? { _id: session.grantId, role, workspaceId } : null,
   };
+  let profile = { name: "", field: "" };
   const db = {
     collection(name: string) {
       if (name === "workspace_sessions") return sessions;
       if (name === "workspace_access") return grants;
+      if (name === "applicant_profiles") return {
+        findOne: async ({ _id }: { _id: string }) => _id === workspaceId ? profile : null,
+        updateOne: async ({ _id }: { _id: string }, { $set }: { $set: typeof profile }) => {
+          assert.equal(_id, workspaceId);
+          profile = $set;
+        },
+      };
       if (name === "workspace_analysis_usage") return { createIndex: async () => {}, updateOne: async () => {} };
       throw new Error(`Unexpected fixture collection: ${name}`);
     },
@@ -78,6 +87,23 @@ function fakeAccessDatabase(t: TestContext, role: WorkspaceRole, options: { expi
   return `evidence_session=${token}`;
 }
 
+test("applicant profile writes stay in the signed-in workspace", async t => {
+  const cookie = fakeAccessDatabase(t, "client");
+  const body = { name: "Example", field: "Robotics" };
+  assert.equal((await saveProfile(request("PUT", "/api/profile", { ...body, workspaceId: "other" }, cookie))).status, 400);
+  assert.equal((await saveProfile(request("PUT", "/api/profile", body, cookie, "https://example.invalid"))).status, 403);
+  assert.equal((await saveProfile(request("PUT", "/api/profile", body, cookie))).status, 200);
+  assert.deepEqual(await (await loadProfile(request("GET", "/api/profile", undefined, cookie))).json(), body);
+});
+
+test("manager and anonymous sessions cannot open or edit a client profile", async t => {
+  const cookie = fakeAccessDatabase(t, "manager");
+  for (const session of [cookie, undefined]) {
+    assert.equal((await loadProfile(request("GET", "/api/profile", undefined, session))).status, 403);
+    assert.equal((await saveProfile(request("PUT", "/api/profile", {}, session))).status, 403);
+  }
+});
+
 test("invalid and unknown access codes cannot establish a session", async (t) => {
   fakeAccessDatabase(t, "client");
   for (const code of ["invalid", randomBytes(32).toString("hex")]) {
@@ -85,6 +111,49 @@ test("invalid and unknown access codes cannot establish a session", async (t) =>
     assert.equal(response.status, 401);
     assert.equal(response.headers.get("set-cookie"), null);
   }
+});
+
+test("public intake creates isolated clients and uses only the configured review workspace", async (t) => {
+  const saved = process.env.PUBLIC_REVIEW_WORKSPACE_ID;
+  process.env.PUBLIC_REVIEW_WORKSPACE_ID = workspaceId;
+  const cache = globalThis as typeof globalThis & { evidenceMapperConnection?: Promise<unknown> };
+  const previous = cache.evidenceMapperConnection;
+  t.after(() => {
+    if (saved === undefined) delete process.env.PUBLIC_REVIEW_WORKSPACE_ID;
+    else process.env.PUBLIC_REVIEW_WORKSPACE_ID = saved;
+    cache.evidenceMapperConnection = previous;
+  });
+  type Grant = { _id: string; role: string; workspaceId: string; reviewWorkspaceId?: string };
+  const clients: Grant[] = [];
+  const collections = {
+    workspace_access: {
+      findOne: async (filter: Partial<Grant>) => filter.workspaceId === workspaceId && filter.role === "manager"
+        ? { role: "manager", workspaceId } : clients.find(client => client._id === filter._id),
+      insertOne: async (client: Grant) => { clients.push(client); },
+    },
+    workspace_sessions: { createIndex: async () => {}, insertOne: async () => {} },
+    workspace_analysis_usage: { createIndex: async () => {}, updateOne: async () => {} },
+  };
+  const db = { collection: (name: keyof typeof collections) => collections[name] };
+  cache.evidenceMapperConnection = Promise.resolve({ connection: { db } });
+  const start = (consent: boolean) => signIn(request("POST", "/api/session", {
+    action: "start", consent, role: "manager", reviewWorkspaceId: "other",
+  }));
+  assert.equal((await start(false)).status, 400);
+  for (let i = 0; i < 2; i++) {
+    const response = await start(true);
+    const { role, returnCode } = await response.json();
+    assert.equal(role, "client");
+    assert.match(response.headers.get("set-cookie") ?? "", /HttpOnly/);
+    assert.equal(clients[i]._id, createHash("sha256").update(returnCode).digest("hex"));
+    assert.equal(clients[i].reviewWorkspaceId, workspaceId);
+    assert.notEqual(clients[i].workspaceId, workspaceId);
+    assert.equal(clients[i].role, "client");
+    const wrongRole = await signIn(request("POST", "/api/session", { code: returnCode, expectedRole: "manager" }));
+    assert.equal(wrongRole.status, 403);
+    assert.equal(wrongRole.headers.get("set-cookie"), null);
+  }
+  assert.notEqual(clients[0].workspaceId, clients[1].workspaceId);
 });
 
 for (const [score, outcome] of [
@@ -138,6 +207,11 @@ for (const [score, outcome] of [
     assert.equal(emails.length, outcome === "accepted" || outcome === "failed" ? 1 : 0);
     if (emails.length) {
       assert.deepEqual(JSON.parse(String(emails[0].body)).to, ["manager@example.com"]);
+      const message = JSON.parse(String(emails[0].body));
+      assert.ok(message.subject.includes(body.id.slice(-8)));
+      assert.ok(message.text.includes(`Match confidence: ${score} (review threshold: 0.70)`));
+      assert.ok(message.text.includes("Criterion 4"));
+      assert.ok(!message.subject.includes("[Test]"));
       assert.ok(!String(emails[0].body).includes(submission.achievementText));
       assert.equal(new Headers(emails[0].headers).get("Idempotency-Key"), `manager-review/${body.id}`);
     }
@@ -198,13 +272,14 @@ test("list and review queries use the signed-in workspace", async (t) => {
   const entries = await listEntries(request("GET", "/api/entries", undefined, cookie));
   assert.equal(entries.status, 200);
   assert.equal(read.mock.calls.length, 1);
-  assert.deepEqual((read.mock.calls[0].this as Query<unknown, unknown>).getFilter(), { workspaceId });
+  const scope = { $or: [{ workspaceId }, { reviewWorkspaceId: workspaceId }] };
+  assert.deepEqual((read.mock.calls[0].this as Query<unknown, unknown>).getFilter(), scope);
   read.mock.restore();
 
   const write = t.mock.method(mongoose.Query.prototype, "exec", async function () { return null; });
   assert.equal((await updateRequest(review, cookie)).status, 404);
   assert.equal(write.mock.calls.length, 1);
-  assert.deepEqual((write.mock.calls[0].this as Query<unknown, unknown>).getFilter(), { _id: entryId, workspaceId });
+  assert.deepEqual((write.mock.calls[0].this as Query<unknown, unknown>).getFilter(), { _id: entryId, ...scope });
 });
 
 test("a MongoDB lookup failure returns a private 503 instead of an empty workspace", async (t) => {

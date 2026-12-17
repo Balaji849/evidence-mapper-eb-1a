@@ -6,6 +6,7 @@ import { getCriterionById } from "@/lib/criteria";
 import { connectDatabase, storageError } from "@/lib/db";
 import { analyzeAchievement, GeminiAnalysisError } from "@/lib/gemini";
 import { readJson } from "@/lib/request-json";
+import { profiles } from "@/lib/profiles";
 import { dispatchAlert } from "@/lib/manager-alert";
 import { CreateEntryRequestSchema, REVIEW_THRESHOLD } from "@/lib/schemas";
 import { EvidenceEntryModel, toEvidenceEntryDTO } from "@/models/EvidenceEntry";
@@ -16,7 +17,14 @@ export async function GET(request: NextRequest) {
     if (!access) return privateJson({ error: "Sign in to open your evidence entries." }, 401);
     await connectDatabase();
     const entries = await EvidenceEntryModel.find(scopeEntries(access)).sort({ createdAt: -1, _id: -1 }).lean().exec();
-    return privateJson(entries.map(toEvidenceEntryDTO));
+    const result = entries.map(toEvidenceEntryDTO);
+    if (access.role === "manager" && entries.length) {
+      const ids = [...new Set(entries.flatMap(entry => entry.workspaceId ? [entry.workspaceId] : []))];
+      const rows = await (await profiles()).find({ _id: { $in: ids } }).toArray();
+      const byId = new Map(rows.map(({ _id, name, field }) => [_id, { name, field }]));
+      entries.forEach((entry, index) => { result[index].profile = byId.get(entry.workspaceId ?? ""); });
+    }
+    return privateJson(result);
   } catch (error) {
     return storageError(error, "Could not load evidence entries. Try again.");
   }
@@ -47,6 +55,10 @@ export async function POST(request: NextRequest) {
 
     const limit = await reserveAnalysis(access.workspaceId);
     if (limit) return limit;
+    if (access.reviewWorkspaceId) {
+      const publicLimit = await reserveAnalysis("public-analysis");
+      if (publicLimit) return publicLimit;
+    }
     const analysisConsentAt = new Date();
     const analysis = await analyzeAchievement(achievementText);
     const now = new Date();
@@ -56,6 +68,7 @@ export async function POST(request: NextRequest) {
       criterion?.typicalProof ?? ["A dated record showing your role, what you did and the outcome"];
     const entry = {
       workspaceId: access.workspaceId,
+      reviewWorkspaceId: access.reviewWorkspaceId,
       analysisConsentAt,
       achievementText,
       criterionId: analysis.criterionId,

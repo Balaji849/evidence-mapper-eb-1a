@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { model, models, Schema, type Model, type Types } from "mongoose";
 import {
   AlertSchema,
@@ -11,11 +12,16 @@ import {
 
 type FileMetadata = Omit<UploadedFileMeta, "uploadedAt"> & { uploadedAt: Date };
 type EvidenceProofItem = Omit<ProofItem, "files"> & { files: FileMetadata[] };
-type EvidenceEntry = Omit<EvidenceEntryDTO, "id" | "proofItems" | "createdAt" | "updatedAt"> & {
+type EvidenceEntry = Omit<EvidenceEntryDTO, "id" | "proofItems" | "createdAt" | "updatedAt" | "reviewedAt" | "reminderSentAt" | "alertStartedAt" | "alertAcceptedAt" | "applicantRef" | "profile"> & {
   _id: Types.ObjectId;
   workspaceId?: string;
+  reviewWorkspaceId?: string;
   analysisConsentAt?: Date;
+  demoEntry?: boolean;
+  reviewedAt?: Date;
+  reminderSentAt?: Date;
   alertStartedAt?: Date;
+  alertAcceptedAt?: Date;
   retryAt?: Date;
   proofItems: EvidenceProofItem[];
   createdAt: Date;
@@ -36,7 +42,11 @@ const proofItemSchema = new Schema<EvidenceProofItem>({
 
 const evidenceEntrySchema = new Schema<EvidenceEntry>({
   workspaceId: { type: String },
+  reviewWorkspaceId: { type: String, index: true, sparse: true },
   analysisConsentAt: { type: Date },
+  demoEntry: Boolean,
+  reviewedAt: Date,
+  reminderSentAt: Date,
   achievementText: {
     type: String,
     required: true,
@@ -57,6 +67,7 @@ const evidenceEntrySchema = new Schema<EvidenceEntry>({
   confidenceScore: { type: Number, min: 0, max: 1 },
   managerAlert: { type: String, enum: AlertSchema.options },
   alertStartedAt: Date,
+  alertAcceptedAt: Date,
   retryAt: Date,
   proofItems: { type: [proofItemSchema], default: [] },
   status: { type: String, enum: ENTRY_STATUSES, required: true, default: "Needs proof" },
@@ -72,6 +83,12 @@ export const EvidenceEntryModel = (models.EvidenceEntry as Model<EvidenceEntry> 
 export function toEvidenceEntryDTO(entry: EvidenceEntry): EvidenceEntryDTO {
   return {
     id: entry._id.toString(),
+    applicantRef: entry.workspaceId ? createHash("sha256").update(entry.workspaceId).digest("hex").slice(0, 12) : undefined,
+    reviewedAt: entry.reviewedAt?.toISOString(),
+    reminderSentAt: entry.reminderSentAt?.toISOString(),
+    alertStartedAt: entry.alertStartedAt?.toISOString(),
+    alertAcceptedAt: entry.alertAcceptedAt?.toISOString(),
+    demoEntry: entry.demoEntry,
     achievementText: entry.achievementText,
     criterionId: entry.criterionId ?? null,
     criterionTitle: entry.criterionTitle ?? null,

@@ -5,6 +5,8 @@ import { z } from "zod";
 import { requestEvidence } from "@/lib/evidence-api";
 import { EvidenceEntrySchema, type CreateEntryRequest, type EvidenceEntryDTO, type PatchEntryRequest, type WorkspaceRole } from "@/lib/schemas";
 import { AchievementForm } from "./AchievementForm";
+import Link from "next/link";
+import { Dashboard } from "./Dashboard";
 import { EntryCard } from "./EntryCard";
 import { EntryList, ReviewQueue, type EntryLoadState } from "./EntryList";
 
@@ -24,8 +26,12 @@ function mergeEntries(current: EvidenceEntryDTO[], received: EvidenceEntryDTO[])
   ));
 }
 
-export function EvidenceWorkspace({ accessRole, onSignOut }: {
-  accessRole: WorkspaceRole;
+export function EvidenceWorkspace({ accessRole, onSignOut, onStart, signInPanel, checkingSession, dashboard }: {
+  dashboard?: boolean;
+  checkingSession: boolean;
+  accessRole: WorkspaceRole | null;
+  onStart: () => Promise<void>;
+  signInPanel: React.ReactNode;
   onSignOut: () => void;
 }) {
   const pendingPatches = useRef(new Map<string, Promise<void>>());
@@ -36,6 +42,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut }: {
   const selectedEntry = entries.find((entry) => entry.id === selectedId) ?? entries[0];
 
   useEffect(() => {
+    if (!accessRole) return;
     const controller = new AbortController();
     queueMicrotask(async () => {
       if (controller.signal.aborted) return;
@@ -45,7 +52,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut }: {
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
-        setEntries((current) => mergeEntries(current, savedEntries));
+        setEntries((current) => dashboard ? savedEntries : mergeEntries(current, savedEntries));
         setLoadState({ status: "ready" });
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -54,7 +61,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut }: {
     });
 
     return () => controller.abort();
-  }, [loadAttempt]);
+  }, [loadAttempt, accessRole, dashboard]);
 
   const retryLoad = useCallback(() => {
     setLoadState({ status: "loading" });
@@ -62,6 +69,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut }: {
   }, []);
 
   async function addEntry(input: CreateEntryRequest) {
+    if (!accessRole) await onStart();
     const entry = await requestEvidence("/api/entries", EvidenceEntrySchema, "Could not save the evidence entry. Try again.", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -82,7 +90,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut }: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      setEntries((current) => current.map((entry) => entry.id === entryId ? saved : entry));
+      setEntries((current) => current.map((entry) => entry.id === entryId ? { ...saved, profile: entry.profile } : entry));
     })();
 
     pendingPatches.current.set(entryId, operation);
@@ -93,20 +101,41 @@ export function EvidenceWorkspace({ accessRole, onSignOut }: {
     }
   }, []);
 
+  if (dashboard && accessRole) {
+    return <Dashboard role={accessRole} entries={entries} state={loadState} retry={retryLoad}
+      add={addEntry} patch={updateEntry} />;
+  }
+
   return (
     <>
-      <div className="role-bar">
+      {accessRole && <div className="role-bar">
         <div className="authenticated-role">
           <strong>{accessRole === "manager" ? "Case manager" : "Client"}</strong>
+          <Link className="result-link" href={accessRole === "manager" ? "/manager" : "/dashboard"}>Open dashboard →</Link>
           <button type="button" className="button button-secondary" onClick={onSignOut}>Sign out</button>
         </div>
-      </div>
+      </div>}
       <div className="workspace-content">
-        {accessRole === "client" ? (
+        {accessRole !== "manager" ? (
           <div id="client-panel">
             <div className="workspace-grid client-grid">
-              <AchievementForm onComplete={addEntry} />
-              <EntryList entries={entries} onPatch={updateEntry} loadState={loadState} onRetry={retryLoad} />
+              <AchievementForm onComplete={addEntry} checkingSession={checkingSession} />
+              {accessRole ? (
+                <div className="entries-slot">
+                  <EntryList entries={entries} onPatch={updateEntry} loadState={loadState} onRetry={retryLoad} />
+                </div>
+              ) : (
+                <aside className="panel intake-guide">
+                  <div className="panel-heading">
+                    <h3>What to include</h3>
+                    <p>Start with one achievement. A few sentences are enough.</p>
+                  </div>
+                  <blockquote>“In 2025, I reviewed four papers for a robotics conference. The program chair confirmed my reviews by email.”</blockquote>
+                  <p>We’ll suggest a criterion, explain the match and list the documents you could use as proof.</p>
+                  <p>You’ll get a private code to come back to your results.</p>
+                  {signInPanel}
+                </aside>
+              )}
             </div>
           </div>
         ) : (

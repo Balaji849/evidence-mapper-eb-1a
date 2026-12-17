@@ -8,7 +8,9 @@ import {
 
 export function AchievementForm({
   onComplete,
+  checkingSession,
 }: {
+  checkingSession: boolean;
   onComplete: (entry: CreateEntryRequest) => Promise<void>;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -34,7 +36,7 @@ export function AchievementForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || checkingSession) return;
 
     setRequestError("");
     setCompleted(false);
@@ -117,7 +119,7 @@ export function AchievementForm({
         {requestError && <p className="form-error" role="alert">{requestError}</p>}
 
         <div className="analysis-actions">
-          <button type="submit" className="button button-primary analyze-button" disabled={pending}>
+          <button type="submit" className="button button-primary analyze-button" disabled={pending || checkingSession}>
             {pending ? pendingLabel : "Analyze achievement"}
             {!pending && <span className="button-arrow" aria-hidden="true">→</span>}
           </button>

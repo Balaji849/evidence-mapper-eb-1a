@@ -1,10 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { connectDatabase } from "./db";
 
 export type AccessRole = "client" | "manager";
-type Access = { workspaceId: string; role: AccessRole };
-type Grant = { _id: string; workspaceId: string; role: "client" | "manager" };
+type Access = { workspaceId: string; role: AccessRole; reviewWorkspaceId?: string };
+type Grant = Access & { _id: string; createdAt?: Date };
 type Session = { _id: string; grantId: string; expiresAt: Date };
 type Usage = { _id: string; count: number; expiresAt: Date };
 
@@ -60,22 +60,43 @@ export async function getAccess(request: NextRequest): Promise<Access | null> {
   if (!session) return null;
 
   const grant = await grants.findOne({ _id: session.grantId });
-  return grant && { role: grant.role, workspaceId: grant.workspaceId };
+  return grant && { role: grant.role, workspaceId: grant.workspaceId, reviewWorkspaceId: grant.reviewWorkspaceId };
 }
 
-export async function signIn(code: string) {
+export async function startClientWorkspace() {
+  const { grants } = await databaseCollections();
+  const reviewWorkspaceId = process.env.PUBLIC_REVIEW_WORKSPACE_ID?.trim();
+  if (!reviewWorkspaceId || !await grants.findOne({ workspaceId: reviewWorkspaceId, role: "manager" })) {
+    return privateJson({ error: "New workspaces are temporarily unavailable. Your text is still here." }, 503);
+  }
+  const limit = await reserveAnalysis("public-starts");
+  if (limit) return limit;
+  const code = randomBytes(32).toString("hex");
+  const grant: Grant = { _id: hash(code), role: "client", workspaceId: randomUUID(), reviewWorkspaceId, createdAt: new Date() };
+  await grants.insertOne(grant);
+  return openSession(grant, code);
+}
+
+export async function signIn(code: string, expectedRole?: AccessRole) {
   if (!tokenPattern.test(code)) return privateJson({ error: "Check the access code and try again." }, 401);
 
-  const { grants, sessions } = await databaseCollections();
+  const { grants } = await databaseCollections();
   const grant = await grants.findOne({ _id: hash(code) });
   if (!grant) return privateJson({ error: "Check the access code and try again." }, 401);
+  if (expectedRole && expectedRole !== grant.role) {
+    return privateJson({ error: "This code belongs to the other dashboard. Switch dashboards and try again." }, 403);
+  }
+  return openSession(grant);
+}
 
+async function openSession(grant: Grant, returnCode?: string) {
+  const { sessions } = await databaseCollections();
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + lifetimeSeconds * 1000);
   await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await sessions.insertOne({ _id: hash(token), grantId: grant._id, expiresAt });
 
-  const response = privateJson({ role: grant.role });
+  const response = privateJson({ role: grant.role, returnCode });
   response.cookies.set(sessionCookie(), token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", expires: expiresAt,
   });
@@ -97,6 +118,9 @@ export async function signOut(request: NextRequest) {
 }
 
 export function scopeEntries(access: Access) {
+  if (access.role === "manager") {
+    return { $or: [{ workspaceId: access.workspaceId }, { reviewWorkspaceId: access.workspaceId }] };
+  }
   return { workspaceId: access.workspaceId };
 }
 

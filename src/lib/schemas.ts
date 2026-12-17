@@ -66,7 +66,20 @@ export const ProofItemSchema = z.object({
   files: z.array(UploadedFileMetaSchema),
 });
 
+export const ProfileSchema = z.object({
+  name: z.string().trim().max(80),
+  field: z.string().trim().max(100),
+});
+export type ApplicantProfile = z.infer<typeof ProfileSchema>;
+
 export const EvidenceEntrySchema = z.object({
+  applicantRef: z.string().optional(),
+  profile: ProfileSchema.optional(),
+  reviewedAt: z.string().datetime().optional(),
+  reminderSentAt: z.string().datetime().optional(),
+  alertStartedAt: z.string().datetime().optional(),
+  alertAcceptedAt: z.string().datetime().optional(),
+  demoEntry: z.boolean().optional(),
   id: z.string().min(1),
   achievementText: z.string().min(ACHIEVEMENT_MIN_LENGTH).max(ACHIEVEMENT_MAX_LENGTH),
   criterionId: z.number().int().min(1).max(10).nullable(),
