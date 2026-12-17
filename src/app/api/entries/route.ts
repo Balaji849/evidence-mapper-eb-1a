@@ -70,6 +70,7 @@ export async function POST(request: NextRequest) {
       workspaceId: access.workspaceId,
       reviewWorkspaceId: access.reviewWorkspaceId,
       analysisConsentAt,
+      contribution: analysis.contribution,
       achievementText,
       criterionId: analysis.criterionId,
       criterionTitle: criterion?.title ?? null,

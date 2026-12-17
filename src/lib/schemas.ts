@@ -40,6 +40,7 @@ export const ScoreSchema = z.number().min(0).max(1);
 export const AlertSchema = z.enum(["queued", "accepted", "failed", "unconfigured"]);
 
 export const AiAnalysisResultSchema = z.object({
+  contribution: z.string().trim().min(1).max(2000).optional(),
   criterionId: z.number().int().min(1).max(10).nullable(),
   reason: z.string().trim().min(1),
   missingEvidence: z.array(z.string().trim().min(1)),
@@ -73,6 +74,7 @@ export const ProfileSchema = z.object({
 export type ApplicantProfile = z.infer<typeof ProfileSchema>;
 
 export const EvidenceEntrySchema = z.object({
+  contribution: z.string().optional(),
   applicantRef: z.string().optional(),
   profile: ProfileSchema.optional(),
   reviewedAt: z.string().datetime().optional(),

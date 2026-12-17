@@ -182,6 +182,11 @@ export const EntryCard = memo(function EntryCard({
         <p className="entry-achievement">{entry.achievementText}</p>
       </div>
       <div className="entry-section">
+        {entry.contribution && <div className="mb-4 grid gap-2 wrap-anywhere">
+          <h4>Suggested contribution statement</h4>
+          <p>{entry.contribution}</p>
+          <small>Check the facts before requesting verification.</small>
+        </div>}
         <h4>Analysis</h4>
         <p>{entry.reason}</p>
         {entry.criterionId !== null && (
@@ -192,7 +197,7 @@ export const EntryCard = memo(function EntryCard({
         <h4>Proof checklist</h4>
         {entry.proofItems.length > 0 ? (
           <>
-            {!manager && <p className="criterion-note">Please add supporting evidence for each item. The checklist stores file names, types, and dates.</p>}
+            {!manager && <p className="criterion-note">Rename sensitive files before adding them. The checklist stores file names, types, and dates.</p>}
             <ul className="proof-list">
               {entry.proofItems.map((item) => (
                 <ProofRow key={item.id} item={item} onPatch={manager ? undefined : patchEntry} />
