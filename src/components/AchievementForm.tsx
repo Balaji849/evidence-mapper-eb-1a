@@ -96,7 +96,7 @@ export function AchievementForm({
           readOnly={pending}
           onChange={(event) => updateText(event.target.value)}
         />
-        <div className="field-meta" id="achievement-limits">
+        <div className="mt-2 flex flex-wrap justify-between gap-[var(--s-3)] font-[family-name:var(--font-mono)] text-xs text-[var(--p-muted)]" id="achievement-limits">
           <span>{ACHIEVEMENT_MIN_LENGTH}–{ACHIEVEMENT_MAX_LENGTH.toLocaleString("en-US")} characters</span>
           <span className={count > ACHIEVEMENT_MAX_LENGTH ? "text-error" : undefined}>
             {count.toLocaleString("en-US")} / {ACHIEVEMENT_MAX_LENGTH.toLocaleString("en-US")}

@@ -95,6 +95,16 @@ export function Verification({
           <strong role="status" className="text-lagoon">
             {labels[row.status]}
           </strong>
+          <ol aria-label="Verification progress" className="m-0 grid list-none gap-2 p-0 text-xs sm:grid-cols-3">
+            {["Applicant consent", "Manager approval", "Employer reply"].map((label, index) => {
+              const complete = index === 0 || (index === 1
+                ? row.approved
+                : ["confirmed","corrected","declined"].includes(row.status));
+              return <li key={label} className={complete ? "border-l-2 border-solid border-lagoon pl-2 font-semibold text-lagoon" : "border-l-2 border-solid border-slate-300 pl-2 text-slate-600"}>
+                {complete ? "✓ " : (index + 1) + ". "}{label}
+              </li>;
+            })}
+          </ol>
           <div>{row.recipient}</div>
           <p className="whitespace-pre-wrap">{row.claim}</p>
           {row.correction && (

@@ -41,6 +41,7 @@ export function view(v: Verification) {
   return {
     id: v._id,
     revision: v.revision,
+    approved: Boolean(v.approvedAt),
     recipient: v.recipient,
     claim: v.claim,
     status: active && +v.expiresAt <= Date.now() ? "expired" : v.status,

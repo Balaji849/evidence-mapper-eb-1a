@@ -109,7 +109,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut, onStart, signInPanel,
   return (
     <>
       {accessRole && <div className="role-bar">
-        <div className="authenticated-role">
+        <div className="flex flex-wrap items-center justify-between gap-[var(--s-3)] py-3">
           <strong>{accessRole === "manager" ? "Case manager" : "Client"}</strong>
           <Link className="result-link" href={accessRole === "manager" ? "/manager" : "/dashboard"}>Open dashboard →</Link>
           <button type="button" className="button button-secondary" onClick={onSignOut}>Sign out</button>
@@ -118,7 +118,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut, onStart, signInPanel,
       <div className="workspace-content">
         {accessRole !== "manager" ? (
           <div id="client-panel">
-            <div className="workspace-grid client-grid">
+            <div className="grid items-start gap-[var(--s-6)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-stretch">
               <AchievementForm onComplete={addEntry} checkingSession={checkingSession} />
               {accessRole ? (
                 <div className="entries-slot">
@@ -140,7 +140,7 @@ export function EvidenceWorkspace({ accessRole, onSignOut, onStart, signInPanel,
           </div>
         ) : (
           <div id="manager-panel">
-            <div className={`workspace-grid${selectedEntry ? " manager-grid" : ""}`}>
+            <div className={`grid items-start gap-[var(--s-6)] lg:items-stretch ${selectedEntry ? "lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]" : ""}`}>
               <ReviewQueue
                 entries={entries}
                 loadState={loadState}

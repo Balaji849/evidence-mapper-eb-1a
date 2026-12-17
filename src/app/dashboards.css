@@ -66,10 +66,6 @@
 .desk-actions { flex-wrap: wrap; }
 .desk-loading { margin-top: 40px; }
 .desk-body > :is(.access-form,.achievement-panel) { max-width: 740px; margin: auto; }
-.desk-summary {
-  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px;
-  border-radius: 18px; overflow: clip; background: #366069; margin-bottom: 26px;
-}
 .desk .desk-metric {
   display: grid; justify-items: start; align-content: start; border: 0; text-align: left;
   color: #e6f6f6; background: #123e46; padding: 22px clamp(16px,2vw,30px); gap: 6px;
@@ -83,11 +79,9 @@
 .desk-scale { display: flex; gap: 4px; width: 100%; padding-block: 6px; }
 .desk-scale i { flex: 1; background: #487078; height: 6px; border-radius: 1px; }
 .desk-scale i[data-covered=true] { background: #8ce3d0; }
-.desk-split { display: grid; grid-template-columns: minmax(300px, .78fr) minmax(0,1.38fr); gap: 24px; align-items: start; }
 .desk .desk-index { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); padding: 22px; }
 .desk-index h2 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
 .desk-index h2 small, .desk-list small { font: 400 12px var(--font-mono); }
-.desk-list { display: grid; max-height: 64svh; overflow-y: auto; scrollbar-width: thin; }
 .desk-list button {
   display: grid; gap: 7px; min-width: 0; padding: 18px 14px; background: white;
   border: 0; border-top: 1px solid var(--line); text-align: left; transition: background-color 160ms;
@@ -101,7 +95,6 @@
 .desk-list button .desk-state { font-weight: 600; color: #09636b; font-size: 13px; }
 .desk-state em { font-style: normal; color: #8b4906; }
 .desk-person { font-weight: 600; }
-.desk-empty { display: grid; gap: 16px; justify-items: start; align-content: center; min-height: 200px; }
 #workspace.desk .entry-card { padding: 0; border: none; background: transparent; margin-top: 16px; gap: 16px; }
 #workspace.desk .entry-card h3 { font-size: clamp(22px, 2vw, 30px); letter-spacing: -.025em; }
 #workspace.desk .entry-card p:not(.criterion-note) { color: var(--p-ink); }
@@ -128,10 +121,8 @@
   @keyframes open-desk { from { opacity: 0; transform: translateY(5px); } }
 }
 @media (max-width: 820px) {
-  .desk .desk-wrap.desk-login, .desk-split { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .desk .desk-wrap.desk-login { grid-template-columns: minmax(0,1fr); gap: 22px; }
   .desk .desk-wrap.desk-login { padding: 112px 0 44px; max-width: 520px; margin-inline: auto; }
-  .desk-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .desk-list { max-height: 330px; }
   .desk-detail { scroll-margin-top: 14px; }
 }
 @media (max-width: 540px) {

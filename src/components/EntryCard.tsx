@@ -198,7 +198,7 @@ export const EntryCard = memo(function EntryCard({
         {entry.proofItems.length > 0 ? (
           <>
             {!manager && <p className="criterion-note">Rename sensitive files before adding them. The checklist stores file names, types, and dates.</p>}
-            <ul className="proof-list">
+            <ul className="mt-1 grid list-none gap-2 p-0">
               {entry.proofItems.map((item) => (
                 <ProofRow key={item.id} item={item} onPatch={manager ? undefined : patchEntry} />
               ))}
